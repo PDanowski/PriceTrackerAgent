@@ -2,11 +2,10 @@ import { useState, useEffect } from 'react';
 import { Product, ColorBadgeOption } from '../types';
 
 export function useProducts(
-  scheduleInterval: string,
   sheetInfo: any,
   emailSettings: any,
   token: string | null,
-  addLog: (type: 'info' | 'success' | 'warning' | 'error', message: string, details?: string) => void
+  addLog?: (type: 'info' | 'success' | 'warning' | 'error', message: string, details?: string) => void
 ) {
   const [products, setProducts] = useState<Product[]>(() => {
     try {
@@ -30,23 +29,25 @@ export function useProducts(
     }
   }, [products]);
 
-  const handleRestoreProducts = (newProducts: Product[]) => {
-    setProducts(newProducts);
-    localStorage.setItem('price_tracker_products', JSON.stringify(newProducts));
-    localStorage.setItem('price_tracker_products_backup', JSON.stringify(newProducts));
-    addLog('success', `Restored product list (${newProducts.length} items)`);
-
+  const syncToServer = (updatedProducts: Product[]) => {
     fetch('/api/agent/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        products: newProducts,
-        scheduleInterval,
+        products: updatedProducts,
         sheetInfo,
         emailSettings,
         googleToken: token,
       }),
-    }).catch((e) => console.warn('Failed to sync restored products to agent server:', e));
+    }).catch((e) => console.warn('Failed to sync products to agent server:', e));
+  };
+
+  const handleRestoreProducts = (newProducts: Product[]) => {
+    setProducts(newProducts);
+    localStorage.setItem('price_tracker_products', JSON.stringify(newProducts));
+    localStorage.setItem('price_tracker_products_backup', JSON.stringify(newProducts));
+    addLog?.('success', `Restored product list (${newProducts.length} items)`);
+    syncToServer(newProducts);
   };
 
   const handleAddProduct = (productData: Omit<Product, 'id' | 'lastChecked' | 'priceHistory' | 'lowestPrice' | 'previousPrice' | 'status'>) => {
@@ -68,62 +69,66 @@ export function useProducts(
       ],
     };
 
-    setProducts((prev) => [newProduct, ...prev]);
-    addLog('info', `Added new product: "${newProduct.title}"`, `URL: ${newProduct.url}`);
+    const updated = [newProduct, ...products];
+    setProducts(updated);
+    addLog?.('info', `Added new product: "${newProduct.title}"`, `URL: ${newProduct.url}`);
+    syncToServer(updated);
   };
 
   const handleDeleteProduct = (id: string) => {
     const productToDelete = products.find((p) => p.id === id);
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+    const updated = products.filter((p) => p.id !== id);
+    setProducts(updated);
     if (productToDelete) {
-      addLog('info', `Removed product: "${productToDelete.title}"`);
+      addLog?.('info', `Removed product: "${productToDelete.title}"`);
     }
+    syncToServer(updated);
   };
 
   const handleSetTargetPrice = (id: string, targetPrice?: number) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, targetPrice } : p))
-    );
+    const updated = products.map((p) => (p.id === id ? { ...p, targetPrice } : p));
+    setProducts(updated);
     const prod = products.find((p) => p.id === id);
     if (prod) {
-      addLog('info', `Updated target price for "${prod.title}" to ${targetPrice ? `${targetPrice} ${prod.currency}` : 'None'}`);
+      addLog?.('info', `Updated target price for "${prod.title}" to ${targetPrice ? `${targetPrice} ${prod.currency}` : 'None'}`);
     }
+    syncToServer(updated);
   };
 
   const handleUpdateBadgeColor = (id: string, colorBadge?: ColorBadgeOption) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, colorBadge } : p))
-    );
+    const updated = products.map((p) => (p.id === id ? { ...p, colorBadge } : p));
+    setProducts(updated);
+    syncToServer(updated);
   };
 
   const handleManualPriceOverride = (id: string, newPrice: number) => {
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id === id) {
-          const nowIso = new Date().toISOString();
-          const lowestP = Math.min(p.lowestPrice || newPrice, newPrice);
-          const highestP = Math.max(p.highestPrice || newPrice, newPrice);
-          const newHistory = [...(p.priceHistory || []), { timestamp: nowIso, price: newPrice }].slice(-60);
+    const updated = products.map((p) => {
+      if (p.id === id) {
+        const nowIso = new Date().toISOString();
+        const lowestP = Math.min(p.lowestPrice || newPrice, newPrice);
+        const highestP = Math.max(p.highestPrice || newPrice, newPrice);
+        const newHistory = [...(p.priceHistory || []), { timestamp: nowIso, price: newPrice }].slice(-60);
 
-          return {
-            ...p,
-            currentPrice: newPrice,
-            lowestPrice: lowestP,
-            highestPrice: highestP,
-            previousPrice: p.currentPrice,
-            lastChecked: nowIso,
-            needsManualPrice: false,
-            scrapeWarning: undefined,
-            priceHistory: newHistory,
-          };
-        }
-        return p;
-      })
-    );
+        return {
+          ...p,
+          currentPrice: newPrice,
+          lowestPrice: lowestP,
+          highestPrice: highestP,
+          previousPrice: p.currentPrice,
+          lastChecked: nowIso,
+          needsManualPrice: false,
+          scrapeWarning: undefined,
+          priceHistory: newHistory,
+        };
+      }
+      return p;
+    });
+    setProducts(updated);
     const prod = products.find((p) => p.id === id);
     if (prod) {
-      addLog('success', `Manually updated price for "${prod.title}" to ${newPrice} ${prod.currency}`);
+      addLog?.('success', `Manually updated price for "${prod.title}" to ${newPrice} ${prod.currency}`);
     }
+    syncToServer(updated);
   };
 
   return {

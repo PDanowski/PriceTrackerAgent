@@ -32,20 +32,24 @@ export default function App() {
     handleLogin,
     handleLogout,
   } = useGoogleAuth((type, message, details) => {
-    addLog(type, message, details);
+    if (typeof addLog === 'function') {
+      addLog(type, message, details);
+    }
   });
 
-  const [products, setProducts] = useState<Product[]>(() => {
-    try {
-      const saved = localStorage.getItem('price_tracker_products');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {
-      console.warn('Failed to parse saved products:', e);
+  const {
+    products,
+    setProducts,
+    handleRestoreProducts,
+    handleAddProduct,
+    handleDeleteProduct,
+    handleSetTargetPrice,
+    handleUpdateBadgeColor,
+    handleManualPriceOverride,
+  } = useProducts(sheetInfo, emailSettings, token, (type, message, details) => {
+    if (typeof addLog === 'function') {
+      addLog(type, message, details);
     }
-    return [];
   });
 
   const {
@@ -56,17 +60,9 @@ export default function App() {
     scheduleInterval,
     nextRunSeconds,
     handleRunAgentCheck,
+    handleCancelCheck,
     handleIntervalChange,
   } = usePriceChecker(products, setProducts, sheetInfo, emailSettings, token);
-
-  const {
-    handleRestoreProducts,
-    handleAddProduct,
-    handleDeleteProduct,
-    handleSetTargetPrice,
-    handleUpdateBadgeColor,
-    handleManualPriceOverride,
-  } = useProducts(scheduleInterval, sheetInfo, emailSettings, token, addLog);
 
   const {
     searchQuery,
@@ -135,6 +131,7 @@ export default function App() {
 
         <AgentControlPanel
           onRunAgent={handleRunAgentCheck}
+          onCancelCheck={handleCancelCheck}
           isRunning={isAgentRunning}
           isInitializing={isAuthInitializing}
           hasProducts={products.length > 0}

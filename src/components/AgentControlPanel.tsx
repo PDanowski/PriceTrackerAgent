@@ -4,6 +4,7 @@ import { COLOR_BADGES, CheckProgress } from '../types';
 
 interface AgentControlPanelProps {
   onRunAgent: () => void;
+  onCancelCheck?: () => void;
   isRunning: boolean;
   isInitializing?: boolean;
   hasProducts?: boolean;
@@ -21,6 +22,7 @@ interface AgentControlPanelProps {
 
 export const AgentControlPanel: React.FC<AgentControlPanelProps> = ({
   onRunAgent,
+  onCancelCheck,
   isRunning,
   isInitializing = false,
   hasProducts = true,
@@ -74,6 +76,16 @@ export const AgentControlPanel: React.FC<AgentControlPanelProps> = ({
                 : 'Run Price Check'}
             </span>
           </button>
+
+          {isRunning && onCancelCheck && (
+            <button
+              onClick={onCancelCheck}
+              className="inline-flex items-center space-x-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium px-3 py-2.5 rounded-xl transition-all cursor-pointer text-xs"
+              title="Stop check in progress and reset status"
+            >
+              <span>Cancel Check</span>
+            </button>
+          )}
 
           <button
             onClick={onOpenAddModal}

@@ -6,7 +6,7 @@ import { sheetsRouter } from './server/sheets';
 import { emailRouter } from './server/email';
 import { driveRouter } from './server/drive';
 import { scrapeProductDetails } from './server/scraper';
-import { getAgentState, getAgentStateAsync, updateAgentConfig, runServerAgentCheck, startServerBackgroundScheduler } from './server/agentTask';
+import { getAgentState, getAgentStateAsync, updateAgentConfig, runServerAgentCheck, startServerBackgroundScheduler, resetServerRunningState } from './server/agentTask';
 
 // Resolve directory safely across ESM (dev) and CJS (production bundle)
 const getDirname = () => {
@@ -51,6 +51,11 @@ app.post('/api/agent/run', async (_req, res) => {
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Server check failed' });
   }
+});
+
+app.post('/api/agent/reset', (_req, res) => {
+  resetServerRunningState();
+  res.json({ status: 'ok', message: 'Agent running state reset successfully' });
 });
 
 // Product Scraping endpoint

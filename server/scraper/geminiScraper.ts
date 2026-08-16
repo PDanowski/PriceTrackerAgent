@@ -54,7 +54,7 @@ Page text snippet:
       required: ['title', 'price', 'currency', 'inStock'],
     };
 
-    const modelsToTry = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.6-flash', 'gemini-3.6-pro'];
+    const modelsToTry = ['gemini-2.5-flash', 'gemini-3.6-flash'];
     let textResp = '';
 
     for (const modelName of modelsToTry) {

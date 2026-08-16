@@ -27,6 +27,7 @@ export interface AgentServerState {
   lastRunTime: string | null;
   nextRunTime: string | null;
   isRunning: boolean;
+  checkProgress?: { current: number; total: number } | null;
   products: ServerProduct[];
   sheetInfo?: { spreadsheetId: string; title: string; url: string; lastSynced: string } | null;
   emailSettings?: {
@@ -54,6 +55,7 @@ export let state: AgentServerState = {
   lastRunTime: null,
   nextRunTime: null,
   isRunning: false,
+  checkProgress: null,
   products: [],
   sheetInfo: null,
   emailSettings: {
@@ -123,11 +125,16 @@ async function initPersistentState() {
 
 export function saveState() {
   try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(state, null, 2), 'utf-8');
+    const persistentPayload = {
+      ...state,
+      isRunning: false,
+      checkProgress: null,
+    };
+    fs.writeFileSync(DATA_FILE, JSON.stringify(persistentPayload, null, 2), 'utf-8');
+    saveFirestoreState(persistentPayload).catch((err) => console.warn('Background Firestore save failed:', err));
   } catch (err) {
     console.warn('Failed to save agent server state to disk:', err);
   }
-  saveFirestoreState(state).catch((err) => console.warn('Background Firestore save failed:', err));
 }
 
 export const initStatePromise = initPersistentState();
@@ -137,7 +144,22 @@ export async function getAgentStateAsync(): Promise<AgentServerState> {
   if (!Array.isArray(state.products)) {
     state.products = [];
   }
+  // Safety watchdog: if isRunning has been true for > 4 minutes, recover to false
+  if (state.isRunning && state.lastRunTime) {
+    const runStart = new Date(state.lastRunTime).getTime();
+    if (!isNaN(runStart) && Date.now() - runStart > 4 * 60 * 1000) {
+      console.warn('Watchdog: Recovering stuck server isRunning state to false.');
+      state.isRunning = false;
+      state.checkProgress = null;
+    }
+  }
   return state;
+}
+
+export function resetServerRunningState() {
+  state.isRunning = false;
+  state.checkProgress = null;
+  saveState();
 }
 
 export function getAgentState(): AgentServerState {

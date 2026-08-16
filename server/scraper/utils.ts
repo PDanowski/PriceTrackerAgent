@@ -135,10 +135,21 @@ export function cleanTitleFromUrl(urlStr: string): string {
       }
     }
 
-    const lastSeg = u.pathname.split('/').filter(Boolean).pop() || '';
+    if (u.hostname.includes('x-kom.pl') || u.hostname.includes('al.to')) {
+      const match = u.pathname.match(/\/p\/(\d+)-(.+?)\.html?/i);
+      if (match && match[2]) {
+        const cleaned = decodeURIComponent(match[2]).replace(/[-_]/g, ' ').trim();
+        if (cleaned) {
+          return cleaned.split(' ').map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : '')).join(' ');
+        }
+      }
+    }
+
+    let lastSeg = u.pathname.split('/').filter(Boolean).pop() || '';
     const cleanedSlug = lastSeg
       .replace(/\.html?$/i, '')
-      .replace(/[-_]\d{7,}$/g, '')
+      .replace(/^p?\d+[-_]/i, '')
+      .replace(/[-_]\d{6,}$/g, '')
       .replace(/[-_]/g, ' ')
       .trim();
     if (!cleanedSlug) return u.hostname;

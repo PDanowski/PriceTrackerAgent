@@ -41,6 +41,16 @@ describe('Scraper & URL Helper Utilities', () => {
     expect(res.fetchedFromCeneo).toBe(false);
   }, 20000);
 
+  it('scrapes x-kom product URL and returns price via Ceneo fallback', async () => {
+    const { scrapeProductDetails } = await import('../server/scraper');
+    const xkomUrl = 'https://www.x-kom.pl/p/1361010-myszka-bezprzewodowa-silver-monkey-bezprzewodowa-mysz-optyczna-ergonomic-plus.html#Specyfikacja';
+    const res = await scrapeProductDetails(xkomUrl);
+    expect(res.price).toBeGreaterThan(0);
+    expect(res.currency).toBe('zł');
+    expect(res.fetchedFromCeneo).toBe(true);
+    expect(res.title).toContain('Silver Monkey');
+  }, 20000);
+
   it('extracts clean title from Ceneo search URL', () => {
     const url = 'https://www.ceneo.pl/szukaj-sony+wh+1000xm5.htm';
     const title = cleanTitleFromUrl(url);
