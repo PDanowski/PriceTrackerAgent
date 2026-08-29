@@ -7,7 +7,11 @@ A feature-rich full-stack web application and automated background agent designe
 ## ✨ Key Features
 
 - 🕵️ **Parallel E-Commerce Price Checker**: Automated multi-process worker pool (4 parallel tasks) that periodically checks prices across Allegro, Amazon, Ceneo, Media Expert, RTV EURO AGD, X-Kom, Morele, Empire/Castorama, Zalando, eBay, and generic web stores.
-- 🤖 **AI-Powered Fallback & Smart Scraping**: Integrates Google Gemini (`@google/genai`) to extract titles, current prices, and availability from complex dynamic HTML structures when standard DOM meta tags or CSS selectors fail.
+- 🤖 **Optimal 4-Tier Hybrid Extraction Pipeline**:
+  - **Tier 1 (Instant Structured Data)**: Sub-50ms high-confidence JSON-LD Schema.org, OpenGraph, and vendor DOM extraction (Amazon, Adidas, Ceneo).
+  - **Tier 2 (Gemini Smart Extractor)**: Powered by Gemini (`gemini-3.7-flash`) to disambiguate complex pricing, detect active promo codes / coupon requirements, filter out monthly installments ("10 x 49 zł"), and select exact variant SKUs.
+  - **Tier 3 (Bot Protection Bypass)**: Real-time Google Search Grounding with Gemini combined with Ceneo price comparator fallback for Cloudflare 403 / anti-bot protected stores.
+  - **Tier 4 (Normalization & Currency Defaults)**: Polish and European multi-currency normalization with user alerts.
 - 📊 **Google Sheets Integration**: Synchronize tracked product data (title, current price, lowest price, availability, link, last check time) to custom or automatically created Google Sheets spreadsheets in real-time.
 - ☁️ **Google Drive Backup & Restore**: Automatic background synchronization of product database (`Price_Tracker_Products_Backup.json`) directly to user's Google Drive, plus local JSON file export/import and browser cache auto-restore options.
 - 📧 **Gmail Price Drop Alerts**: Automatic email notifications sent directly through user's Gmail OAuth connection whenever a product price drops significantly (≥5%).

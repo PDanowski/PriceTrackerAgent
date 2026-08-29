@@ -264,6 +264,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {formatPrice(product.lowestPrice, product.currency)}
           </span>
         </div>
+
+        {product.scrapeWarning && (
+          <div className="mt-2.5 px-2.5 py-1.5 rounded-lg bg-amber-50/90 border border-amber-200/80 text-[11px] text-amber-800 leading-snug">
+            {product.scrapeWarning}
+          </div>
+        )}
       </div>
 
       {/* Footer Controls */}
