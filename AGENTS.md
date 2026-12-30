@@ -31,7 +31,7 @@ This repository enforces an AI SDLC framework for automated coding assistants an
 Before declaring any feature or bug fix complete:
 
 1. **Mandatory Test Execution & Reflection**:
-   - **Execute Unit Tests After Each Change**: Run `npm test` (deterministic offline Vitest suite) after every code change to ensure zero regressions. Use `npm run test:live` only for opt-in live network store checks.
+   - **Execute Unit Tests After Each Change**: Run `npm test` (deterministic offline Vitest suite) after every code change to ensure zero regressions. Run `npm run test:e2e` for isolated Playwright browser flows (`tests/e2e/`). Use `npm run test:live` only for opt-in live network store checks.
    - **Test Reflection**: Every new or edited functionality, hook, utility, or business logic modification MUST be reflected in unit/integration tests.
 2. **Type Checking & Linting**: Run `npm run lint` (`tsc --noEmit`) to verify zero syntax and type errors.
 3. **Automated Guardrails**: Run `npm run check:guidelines` to enforce the 500-line file limit, secret scan, and `.gitignore` hygiene.

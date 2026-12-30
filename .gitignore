@@ -7,3 +7,5 @@ coverage/
 .env*
 !.env.example
 agent_server_state.json
+playwright-report/
+test-results/

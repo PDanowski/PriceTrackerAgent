@@ -95,6 +95,9 @@ npm run check:guidelines
 # Run deterministic offline Vitest unit & fixture tests
 npm test
 
+# Run isolated Playwright E2E browser tests (mocks /api/*)
+npm run test:e2e
+
 # Run opt-in live network scraper integration tests
 npm run test:live
 ```

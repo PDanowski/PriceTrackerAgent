@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
-    exclude: ['**/node_modules/**', '**/dist/**', 'tests/live/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'tests/live/**', 'tests/e2e/**'],
   },
 });
