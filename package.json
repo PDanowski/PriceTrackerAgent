@@ -14,7 +14,9 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "check:guidelines": "node scripts/check-guidelines.mjs"
+    "check:guidelines": "node scripts/check-guidelines.mjs",
+    "quality-gate": "node scripts/quality-gate.mjs",
+    "quality-gate:fast": "node scripts/quality-gate.mjs --fast"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

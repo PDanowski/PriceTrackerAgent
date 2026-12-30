@@ -19,15 +19,17 @@ test.describe('Startup Sync & Backup Modal E2E', () => {
       initialProducts: [SAMPLE_PRODUCTS[0]],
     });
 
+    const stateSynced = page.waitForResponse((res) => res.url().includes('/api/agent/state'));
     await page.goto('/');
+    await stateSynced;
     await expect(page.getByText('Showing 1 of 1 items')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Backup & Restore' }).click();
+    await expect(page.getByRole('heading', { name: 'Backup & Restore' })).toBeVisible();
 
     await page.evaluate((backup) => {
       window.localStorage.setItem('price_tracker_products_backup', JSON.stringify(backup));
     }, SAMPLE_PRODUCTS);
-
-    await page.getByRole('button', { name: 'Backup & Restore' }).click();
-    await expect(page.getByRole('heading', { name: 'Backup & Restore' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(page.getByText('Restored 2 products from browser auto-backup!')).toBeVisible();

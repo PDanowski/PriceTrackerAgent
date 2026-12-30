@@ -3,8 +3,10 @@ import path from 'path';
 
 const ROOT = process.cwd();
 const MAX_LINES = 500;
-const SCAN_DIRS = ['src', 'server', 'tests'];
+const SCAN_DIRS = ['src', 'server', 'tests', 'scripts'];
+const ROOT_FILES = ['server.ts', 'playwright.config.ts', 'vite.config.ts', 'vitest.config.ts', 'vitest.live.config.ts'];
 const CODE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
+const REQUIRED_GITIGNORE_ENTRIES = ['agent_server_state.json', 'playwright-report/', 'test-results/'];
 const SECRET_PATTERNS = [
   { name: 'Google API key', regex: /AIza[0-9A-Za-z\-_]{35}/ },
   { name: 'OpenAI/Stripe secret key', regex: /\bsk-[A-Za-z0-9]{20,}\b/ },
@@ -29,20 +31,22 @@ function walkFiles(dirPath) {
 }
 
 const errors = [];
+const warnings = [];
+const filesToCheck = [
+  ...SCAN_DIRS.flatMap((dir) => walkFiles(path.join(ROOT, dir))),
+  ...ROOT_FILES.map((name) => path.join(ROOT, name)).filter((p) => fs.existsSync(p)),
+];
 
-for (const dir of SCAN_DIRS) {
-  const files = walkFiles(path.join(ROOT, dir));
-  for (const file of files) {
-    const rel = path.relative(ROOT, file);
-    const content = fs.readFileSync(file, 'utf-8');
-    const lineCount = content.split(/\r?\n/).length;
-    if (lineCount > MAX_LINES) {
-      errors.push(`[line-limit] ${rel} has ${lineCount} lines (max ${MAX_LINES}).`);
-    }
-    for (const pattern of SECRET_PATTERNS) {
-      if (pattern.regex.test(content)) {
-        errors.push(`[secret-scan] Possible ${pattern.name} found in ${rel}.`);
-      }
+for (const file of filesToCheck) {
+  const rel = path.relative(ROOT, file);
+  const content = fs.readFileSync(file, 'utf-8');
+  const lineCount = content.split(/\r?\n/).length;
+  if (lineCount > MAX_LINES) {
+    errors.push(`[line-limit] ${rel} has ${lineCount} lines (max ${MAX_LINES}).`);
+  }
+  for (const pattern of SECRET_PATTERNS) {
+    if (pattern.regex.test(content)) {
+      errors.push(`[secret-scan] Possible ${pattern.name} found in ${rel}.`);
     }
   }
 }
@@ -50,11 +54,25 @@ for (const dir of SCAN_DIRS) {
 const gitignorePath = path.join(ROOT, '.gitignore');
 if (fs.existsSync(gitignorePath)) {
   const gitignore = fs.readFileSync(gitignorePath, 'utf-8');
-  if (!gitignore.includes('agent_server_state.json')) {
-    errors.push('[gitignore] agent_server_state.json should be listed in .gitignore.');
+  for (const entry of REQUIRED_GITIGNORE_ENTRIES) {
+    if (!gitignore.includes(entry)) {
+      errors.push(`[gitignore] ${entry} should be listed in .gitignore.`);
+    }
   }
 } else {
   errors.push('[gitignore] Missing .gitignore file.');
+}
+
+const tmpDir = path.join(ROOT, 'tmp');
+if (fs.existsSync(tmpDir)) {
+  const tmpEntries = fs.readdirSync(tmpDir);
+  if (tmpEntries.length > 0) {
+    warnings.push(`[tmp-scratch] tmp/ contains ${tmpEntries.length} file(s) (${tmpEntries.join(', ')}).`);
+  }
+}
+
+if (warnings.length > 0) {
+  console.warn('Guideline warnings:\n' + warnings.map((w) => `  - ${w}`).join('\n'));
 }
 
 if (errors.length > 0) {
@@ -62,4 +80,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('All guideline checks passed (500-line limit, secret scan, .gitignore).');
+console.log(`All guideline checks passed (${filesToCheck.length} files: 500-line limit, secret scan, .gitignore).`);

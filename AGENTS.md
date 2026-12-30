@@ -36,7 +36,8 @@ Before declaring any feature or bug fix complete:
 2. **Type Checking & Linting**: Run `npm run lint` (`tsc --noEmit`) to verify zero syntax and type errors.
 3. **Automated Guardrails**: Run `npm run check:guidelines` to enforce the 500-line file limit, secret scan, and `.gitignore` hygiene.
 4. **Build Compilation**: Perform a complete application build (`npm run build` / `compile_applet`) to verify production bundle integrity.
-5. **Documentation Sync**: Keep `README.md` and `AI_SDLC.md` updated whenever new APIs, scripts, or architectural features are introduced.
+5. **Single-Command Gate**: Run `npm run quality-gate` (or `npm run quality-gate:fast` to skip build/E2E) to run all checks in sequence with a summary.
+6. **Documentation Sync**: Keep `README.md` and `AI_SDLC.md` updated whenever new APIs, scripts, or architectural features are introduced.
 
 ---
 

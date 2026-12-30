@@ -98,6 +98,12 @@ npm test
 # Run isolated Playwright E2E browser tests (mocks /api/*)
 npm run test:e2e
 
+# Run all quality gates in sequence (guidelines, lint, unit tests, build, E2E)
+npm run quality-gate
+
+# Fast pre-commit check (guidelines, lint, unit tests only)
+npm run quality-gate:fast
+
 # Run opt-in live network scraper integration tests
 npm run test:live
 ```

@@ -57,10 +57,11 @@ This document outlines the software engineering principles, AI integration patte
 
 ## 🔄 Quality & Verification Lifecycle
 
-Before committing changes or declaring tasks complete (enforced in `.github/workflows/ci.yml`):
+Before committing changes or declaring tasks complete (enforced in `.github/workflows/ci.yml` and locally via `npm run quality-gate`):
 1. **Type Safety**: `npm run lint` (`tsc --noEmit`)
-2. **Repository Guardrails**: `npm run check:guidelines` (500-line limit, secret scan, `.gitignore`)
+2. **Repository Guardrails**: `npm run check:guidelines` (500-line limit, secret scan, `.gitignore`, `tmp/` scratch warning)
 3. **Deterministic Unit Tests**: `npm test` (fixture-backed, offline, fast)
-4. **Opt-in Live Integration Tests**: `npm run test:live` (hits live e-commerce stores)
-5. **Production Build**: `npm run build` / `compile_applet`
-6. **Documentation Alignment**: Maintain updated `README.md`, `AGENTS.md`, and `AI_SDLC.md`.
+4. **Isolated Browser E2E Tests**: `npm run test:e2e` (Playwright, mocks all `/api/*` routes)
+5. **Opt-in Live Integration Tests**: `npm run test:live` (hits live e-commerce stores)
+6. **Production Build**: `npm run build` / `compile_applet`
+7. **Documentation Alignment**: Maintain updated `README.md`, `AGENTS.md`, and `AI_SDLC.md`.
