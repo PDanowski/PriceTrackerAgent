@@ -1,27 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Product } from '../src/types';
-
-function filterProducts(
-  products: Product[],
-  searchQuery: string,
-  selectedColorBadge: string
-): Product[] {
-  return products.filter((product) => {
-    const matchesSearch =
-      !searchQuery.trim() ||
-      product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (product.category && product.category.toLowerCase().includes(searchQuery.toLowerCase()));
-
-    const matchesBadge =
-      selectedColorBadge === 'all' ||
-      (selectedColorBadge === 'none'
-        ? !product.colorBadge
-        : product.colorBadge === selectedColorBadge);
-
-    return matchesSearch && matchesBadge;
-  });
-}
+import { filterProducts } from '../src/utils/productFilter';
 
 describe('Product Filter Suite', () => {
   const sampleProducts: Product[] = [

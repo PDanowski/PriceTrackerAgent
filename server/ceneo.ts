@@ -1,10 +1,25 @@
 import * as cheerio from 'cheerio';
-import { parsePriceString } from './scraper';
+import { parsePriceString } from './scraper/utils';
 
 const ACCESSORY_WORDS = ['etui', 'case', 'pokrowiec', 'szkło', 'folia', 'kabel', 'pasek', 'ładowarka', 'adapter', 'uchwyt', 'obudowa', 'osłona', 'przejściówka', 'stojak', 'bateria', 'poduszka', 'stelaż'];
 
+export interface CeneoCandidate {
+  price: number;
+  title?: string;
+  ceneoUrl?: string;
+  score?: number;
+}
+
+export interface CeneoSearchOptions {
+  disambiguate?: (targetTitle: string, candidates: CeneoCandidate[]) => Promise<CeneoCandidate | null>;
+}
+
 // Helper to search Ceneo directly by scraping Ceneo search HTML or product pages
-export async function searchDirectCeneo(cleanQuery: string, keyWords: string[]): Promise<{ price: number; title?: string; ceneoUrl?: string } | null> {
+export async function searchDirectCeneo(
+  cleanQuery: string,
+  keyWords: string[],
+  options?: CeneoSearchOptions
+): Promise<{ price: number; title?: string; ceneoUrl?: string } | null> {
   try {
     const searchTerms = keyWords.slice(0, 6).join(' ');
     if (!searchTerms || searchTerms.length < 2) return null;
@@ -65,8 +80,7 @@ export async function searchDirectCeneo(cleanQuery: string, keyWords: string[]):
     }
 
     // Case 2: Ceneo Search Results Page
-    let bestResult: { price: number; title?: string; ceneoUrl?: string } | null = null;
-    let highestScore = -100;
+    const candidates: CeneoCandidate[] = [];
 
     $('.cat-prod-row, .cat-prod-box, .product-card, div[data-pid]').each((_, el) => {
       const title = $(el).find('.cat-prod-row__name, .cat-prod-box__name, a.go-to-product, a[title]').first().text().trim() || $(el).find('a[title]').attr('title') || '';
@@ -111,19 +125,29 @@ export async function searchDirectCeneo(cleanQuery: string, keyWords: string[]):
           score -= 15;
         }
 
-        if (score > highestScore) {
-          highestScore = score;
-          bestResult = {
+        if (score >= 1) {
+          candidates.push({
             price,
             title: title ? title.replace(/\s*-\s*Ceneo.*$/i, '').trim() : undefined,
             ceneoUrl,
-          };
+            score,
+          });
         }
       }
     });
 
-    if (bestResult && highestScore >= 1 && bestResult.price > 0) {
-      return bestResult;
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+      const topCandidates = candidates.slice(0, 5);
+      if (options?.disambiguate && topCandidates.length > 1) {
+        const selected = await options.disambiguate(cleanQuery, topCandidates);
+        if (selected && selected.price > 0) {
+          return { price: selected.price, title: selected.title, ceneoUrl: selected.ceneoUrl };
+        }
+        return null;
+      }
+      const best = topCandidates[0];
+      return { price: best.price, title: best.title, ceneoUrl: best.ceneoUrl };
     }
 
     return null;
@@ -133,7 +157,10 @@ export async function searchDirectCeneo(cleanQuery: string, keyWords: string[]):
 }
 
 // Helper to search Ceneo price comparator as a fallback when direct e-commerce site scraping is blocked
-export async function searchCeneoFallback(queryTitle: string): Promise<{ price: number; title?: string; ceneoUrl?: string } | null> {
+export async function searchCeneoFallback(
+  queryTitle: string,
+  options?: CeneoSearchOptions
+): Promise<{ price: number; title?: string; ceneoUrl?: string } | null> {
   try {
     const cleanQuery = queryTitle.replace(/[^\w\s\u00C0-\u024F]/gi, ' ').replace(/\s+/g, ' ').trim();
     if (!cleanQuery || cleanQuery.length < 3) return null;
@@ -147,7 +174,7 @@ export async function searchCeneoFallback(queryTitle: string): Promise<{ price: 
     const keyWords = words.filter((w) => !stopWords.has(w.toLowerCase()) && w.length > 1);
 
     // 1. First priority: Direct Ceneo Search
-    const directResult = await searchDirectCeneo(cleanQuery, keyWords);
+    const directResult = await searchDirectCeneo(cleanQuery, keyWords, options);
     if (directResult && directResult.price > 0) {
       return directResult;
     }

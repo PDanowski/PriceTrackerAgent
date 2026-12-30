@@ -31,11 +31,12 @@ This repository enforces an AI SDLC framework for automated coding assistants an
 Before declaring any feature or bug fix complete:
 
 1. **Mandatory Test Execution & Reflection**:
-   - **Execute Unit Tests After Each Change**: Run `npm test` (or `vitest`) after every code change to ensure zero regressions.
+   - **Execute Unit Tests After Each Change**: Run `npm test` (deterministic offline Vitest suite) after every code change to ensure zero regressions. Use `npm run test:live` only for opt-in live network store checks.
    - **Test Reflection**: Every new or edited functionality, hook, utility, or business logic modification MUST be reflected in unit/integration tests.
-2. **Type Checking & Linting**: Run `npm run lint` (or `tsc --noEmit`) to verify zero syntax and type errors.
-3. **Build Compilation**: Perform a complete application build (`npm run build` / `compile_applet`) to verify production bundle integrity.
-4. **Documentation Sync**: Keep `README.md` updated whenever new APIs, scripts, or architectural features are introduced.
+2. **Type Checking & Linting**: Run `npm run lint` (`tsc --noEmit`) to verify zero syntax and type errors.
+3. **Automated Guardrails**: Run `npm run check:guidelines` to enforce the 500-line file limit, secret scan, and `.gitignore` hygiene.
+4. **Build Compilation**: Perform a complete application build (`npm run build` / `compile_applet`) to verify production bundle integrity.
+5. **Documentation Sync**: Keep `README.md` and `AI_SDLC.md` updated whenever new APIs, scripts, or architectural features are introduced.
 
 ---
 

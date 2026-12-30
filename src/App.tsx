@@ -17,6 +17,8 @@ import { useGoogleAuth } from './hooks/useGoogleAuth';
 import { usePriceChecker } from './hooks/usePriceChecker';
 import { useProducts } from './hooks/useProducts';
 import { useProductFilter } from './hooks/useProductFilter';
+import { applyScrapedProductUpdate } from './utils/priceUpdateHelper';
+import { syncProductsToGoogleDriveBackup } from './utils/driveBackup';
 
 export default function App() {
   const {
@@ -97,8 +99,40 @@ export default function App() {
 
       if (res.ok) {
         const data = await res.json();
-        if (data.price && data.price > 0) {
-          handleManualPriceOverride(id, data.price);
+        const { updated, succeeded, anomaly } = applyScrapedProductUpdate(
+          product,
+          { ...data, url: data.url || targetUrl },
+          emailSettings
+        );
+        const updatedProducts = products.map((p) => (p.id === id ? updated : p));
+        setProducts(updatedProducts);
+
+        if (succeeded) {
+          if (anomaly.isAnomaly) {
+            addLog('warning', `Anomaly flagged for "${updated.title}": ${anomaly.warning}`);
+          } else {
+            addLog(
+              'success',
+              `Checked "${updated.title}": ${updated.currentPrice} ${updated.currency}${
+                data.fetchedFromCeneo ? ' (via Ceneo fallback)' : ''
+              }`,
+              updated.scrapeWarning
+            );
+          }
+
+          const activeToken = token || (await getAccessToken().catch(() => null));
+          fetch('/api/agent/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              products: updatedProducts,
+              sheetInfo,
+              emailSettings,
+              googleToken: activeToken,
+            }),
+          }).catch((e) => console.warn('Failed to sync products to agent server:', e));
+
+          syncProductsToGoogleDriveBackup(updatedProducts, activeToken, addLog).catch(() => {});
         } else {
           addLog('warning', `Could not read price for "${product.title}".`, data.scrapeWarning);
         }

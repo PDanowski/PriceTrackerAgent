@@ -1,5 +1,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import * as cheerio from 'cheerio';
+import { NOISE_CONTAINER_SELECTORS } from './cheerioExtractors';
+import { parseGeminiJson, runGeminiWithFallback } from './geminiRunner';
 
 export interface SmartExtractionResult {
   title?: string;
@@ -13,6 +15,34 @@ export interface SmartExtractionResult {
 }
 
 /**
+ * Builds cleaned, noise-free product text for Gemini smart extraction.
+ * Strips carousels, sponsored items, and recommendation widgets so unrelated prices are ignored.
+ */
+export function buildCleanProductTextForGemini(html: string, maxChars = 3500): {
+  metaTitle: string;
+  metaPrice: string;
+  mainText: string;
+} {
+  const $c = cheerio.load(html);
+  $c('script:not([type="application/ld+json"]), style, noscript, svg, nav, footer, header, .cookie-banner, .advertisement, #comments, .comments, iframe').remove();
+  $c(NOISE_CONTAINER_SELECTORS).remove();
+
+  const metaTitle = $c('meta[property="og:title"]').attr('content') || $c('title').text().trim();
+  const metaPrice =
+    $c('meta[property="product:price:amount"]').attr('content') ||
+    $c('meta[property="og:price:amount"]').attr('content') ||
+    '';
+
+  const focusedContainers = $c(
+    'main, #main, #content, [data-component="pdp"], [data-auto-id="product-information"], .product-info, .pdp-main'
+  );
+  const rawText = focusedContainers.length > 0 ? focusedContainers.text() : $c('body').text();
+  const mainText = rawText.replace(/\s+/g, ' ').trim().slice(0, maxChars);
+
+  return { metaTitle, metaPrice, mainText };
+}
+
+/**
  * Intelligent page extractor using Gemini to disambiguate complex pricing:
  * - Differentiates real buying price from crossed-out list prices (MSRP)
  * - Detects active promo codes / coupon requirements (e.g. "Z kodem RABAT: 199 zł")
@@ -23,23 +53,13 @@ export async function runGeminiSmartExtraction(
   ai: GoogleGenAI,
   parsedUrl: URL,
   targetSku: string | null,
-  html: string
+  html: string,
+  parentSignal?: AbortSignal
 ): Promise<SmartExtractionResult> {
   if (!html || html.length < 15) return {};
 
   try {
-    const $c = cheerio.load(html);
-    // Strip irrelevant noisy elements
-    $c('script:not([type="application/ld+json"]), style, noscript, svg, nav, footer, header, .cookie-banner, .advertisement, #comments, .comments, iframe').remove();
-
-    // Extract focused product content
-    const metaTitle = $c('meta[property="og:title"]').attr('content') || $c('title').text().trim();
-    const metaPrice = $c('meta[property="product:price:amount"]').attr('content') || $c('meta[property="og:price:amount"]').attr('content') || '';
-    const mainSectionText = $c('main, #main, #content, [data-component="pdp"], [data-auto-id="product-information"], .product-info, .pdp-main, body')
-      .text()
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 3500);
+    const { metaTitle, metaPrice, mainText } = buildCleanProductTextForGemini(html);
 
     const prompt = `Analyze the e-commerce webpage data for the item at URL: "${parsedUrl.href}"${targetSku ? ` (Target SKU/Model: "${targetSku}")` : ''}.
 
@@ -49,7 +69,7 @@ ${metaPrice ? `- Meta Tag Price: "${metaPrice}"` : ''}
 
 Cleaned Webpage Text:
 """
-${mainSectionText}
+${mainText}
 """
 
 CRITICAL EXTRACTION GUIDELINES:
@@ -68,77 +88,31 @@ CRITICAL EXTRACTION GUIDELINES:
     const schema = {
       type: Type.OBJECT,
       properties: {
-        title: {
-          type: Type.STRING,
-          description: 'Official product name or title',
-        },
-        price: {
-          type: Type.NUMBER,
-          description: 'Final purchasing price numeric value for a single unit (e.g. 199.99)',
-        },
-        originalPrice: {
-          type: Type.NUMBER,
-          description: 'Original list price before discount, or 0 if not discounted',
-        },
-        currency: {
-          type: Type.STRING,
-          description: 'Currency symbol or code (e.g. zł, PLN, €, $, £, CHF)',
-        },
-        inStock: {
-          type: Type.BOOLEAN,
-          description: 'Availability status (true if available to purchase)',
-        },
-        promoCode: {
-          type: Type.STRING,
-          description: 'Active promo code or coupon string if required for the discounted price',
-        },
-        imageUrl: {
-          type: Type.STRING,
-          description: 'Direct image URL for product if found',
-        },
-        dealInsight: {
-          type: Type.STRING,
-          description: 'Short 1-sentence summary of discount or deal quality',
-        },
+        title: { type: Type.STRING, description: 'Official product name or title' },
+        price: { type: Type.NUMBER, description: 'Final purchasing price numeric value for a single unit (e.g. 199.99)' },
+        originalPrice: { type: Type.NUMBER, description: 'Original list price before discount, or 0 if not discounted' },
+        currency: { type: Type.STRING, description: 'Currency symbol or code (e.g. zł, PLN, €, $, £, CHF)' },
+        inStock: { type: Type.BOOLEAN, description: 'Availability status (true if available to purchase)' },
+        promoCode: { type: Type.STRING, description: 'Active promo code or coupon string if required for the discounted price' },
+        imageUrl: { type: Type.STRING, description: 'Direct image URL for product if found' },
+        dealInsight: { type: Type.STRING, description: 'Short 1-sentence summary of discount or deal quality' },
       },
       required: ['title', 'price', 'currency', 'inStock'],
     };
 
-    const modelsToTry = ['gemini-3.7-flash', 'gemini-3.1-flash-lite'];
-    let textResp = '';
+    const run = await runGeminiWithFallback(ai, {
+      purpose: 'smart',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: schema,
+      },
+      parentSignal,
+    });
 
-    for (const modelName of modelsToTry) {
-      try {
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`Gemini API request timeout for ${modelName}`)), 4500)
-        );
-
-        const apiPromise = ai.models.generateContent({
-          model: modelName,
-          contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            responseSchema: schema,
-          },
-        });
-
-        const response = await Promise.race([apiPromise, timeoutPromise]);
-        textResp = response.text?.trim() || '';
-        if (textResp) break;
-      } catch (err: any) {
-        const msg = err?.message || String(err);
-        if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('429') || msg.includes('timeout') || msg.includes('NOT_FOUND')) {
-          continue;
-        }
-        console.warn(`Gemini Smart Extractor note with ${modelName}:`, msg.slice(0, 120));
-      }
-    }
-
-    if (textResp) {
-      const parsed = JSON.parse(textResp);
-      if (parsed && typeof parsed.price === 'number' && parsed.price > 0 && parsed.price < 500000) {
-        return parsed;
-      }
+    const parsed = run ? parseGeminiJson<SmartExtractionResult>(run.text) : null;
+    if (parsed && typeof parsed.price === 'number' && parsed.price > 0 && parsed.price < 500000) {
+      return parsed;
     }
   } catch (err: any) {
     console.warn('Gemini Smart Extraction error:', err?.message || err);

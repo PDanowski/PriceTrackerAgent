@@ -20,6 +20,19 @@ export interface ServerProduct {
   scrapeWarning?: string;
   priceHistory: Array<{ timestamp: string; price: number }>;
   colorBadge?: string;
+  extractionMethod?: 'structured_data' | 'gemini_smart' | 'gemini_search_grounding' | 'ceneo_comparator' | 'cheerio_dom';
+  promoCode?: string;
+  originalPrice?: number;
+  dealInsight?: string;
+  priceAnomalyWarning?: string;
+  citations?: Array<{ uri: string; title?: string }>;
+}
+
+export interface StateStorageAdapter {
+  loadLocal: () => Partial<AgentServerState> | null;
+  saveLocal: (payload: AgentServerState) => void;
+  loadRemote: () => Promise<Partial<AgentServerState> | null>;
+  saveRemote: (payload: AgentServerState) => Promise<void>;
 }
 
 export interface AgentServerState {
@@ -78,23 +91,60 @@ export let state: AgentServerState = {
   ],
 };
 
+const isTestEnv = Boolean(process.env.VITEST || process.env.NODE_ENV === 'test');
+
+const noopStorageAdapter: StateStorageAdapter = {
+  loadLocal: () => null,
+  saveLocal: () => {},
+  loadRemote: async () => null,
+  saveRemote: async () => {},
+};
+
+const defaultStorageAdapter: StateStorageAdapter = {
+  loadLocal: () => {
+    if (!fs.existsSync(DATA_FILE)) return null;
+    const raw = fs.readFileSync(DATA_FILE, 'utf-8');
+    return JSON.parse(raw);
+  },
+  saveLocal: (payload) => {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(payload, null, 2), 'utf-8');
+  },
+  loadRemote: () => loadFirestoreState(),
+  saveRemote: async (payload) => {
+    await saveFirestoreState(payload);
+  },
+};
+
+let storageAdapter: StateStorageAdapter = isTestEnv ? noopStorageAdapter : defaultStorageAdapter;
+
+export function configureStateStorage(adapter: StateStorageAdapter | null): void {
+  storageAdapter = adapter ?? (isTestEnv ? noopStorageAdapter : defaultStorageAdapter);
+}
+
+export async function reloadPersistentState(): Promise<void> {
+  await initPersistentState();
+}
+
 async function initPersistentState() {
   try {
-    if (fs.existsSync(DATA_FILE)) {
-      const raw = fs.readFileSync(DATA_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      state = { ...state, ...parsed, isRunning: false };
+    const localData = storageAdapter.loadLocal();
+    if (localData) {
+      state = { ...state, ...localData, isRunning: false };
       if (!Array.isArray(state.products)) {
         state.products = [];
       }
-      console.log('Loaded agent server state from local disk cache.');
+      if (!isTestEnv) {
+        console.log('Loaded agent server state from local disk cache.');
+      }
     }
   } catch (err) {
-    console.warn('Failed to load agent server state from disk:', err);
+    if (!isTestEnv) {
+      console.warn('Failed to load agent server state from disk:', err);
+    }
   }
 
   try {
-    const firestoreData = await loadFirestoreState();
+    const firestoreData = await storageAdapter.loadRemote();
     if (firestoreData) {
       state = {
         ...state,
@@ -108,15 +158,19 @@ async function initPersistentState() {
       if (!state.nextRunTime && state.scheduleInterval !== 'manual') {
         state.nextRunTime = computeNextRunTime(state.scheduleInterval);
       }
-      console.log(`Firestore state synced into agent runtime with ${state.products.length} products. Next run: ${state.nextRunTime || 'Manual'}`);
+      if (!isTestEnv) {
+        console.log(`Firestore state synced into agent runtime with ${state.products.length} products. Next run: ${state.nextRunTime || 'Manual'}`);
+      }
     } else {
       if (!state.nextRunTime && state.scheduleInterval !== 'manual') {
         state.nextRunTime = computeNextRunTime(state.scheduleInterval);
       }
-      saveFirestoreState(state);
+      storageAdapter.saveRemote(state).catch(() => {});
     }
   } catch (err) {
-    console.warn('Error syncing with Firestore on boot:', err);
+    if (!isTestEnv) {
+      console.warn('Error syncing with Firestore on boot:', err);
+    }
     if (!state.nextRunTime && state.scheduleInterval !== 'manual') {
       state.nextRunTime = computeNextRunTime(state.scheduleInterval);
     }
@@ -125,19 +179,25 @@ async function initPersistentState() {
 
 export function saveState() {
   try {
-    const persistentPayload = {
+    const persistentPayload: AgentServerState = {
       ...state,
       isRunning: false,
       checkProgress: null,
     };
-    fs.writeFileSync(DATA_FILE, JSON.stringify(persistentPayload, null, 2), 'utf-8');
-    saveFirestoreState(persistentPayload).catch((err) => console.warn('Background Firestore save failed:', err));
+    storageAdapter.saveLocal(persistentPayload);
+    storageAdapter.saveRemote(persistentPayload).catch((err) => {
+      if (!isTestEnv) {
+        console.warn('Background Firestore save failed:', err);
+      }
+    });
   } catch (err) {
-    console.warn('Failed to save agent server state to disk:', err);
+    if (!isTestEnv) {
+      console.warn('Failed to save agent server state to disk:', err);
+    }
   }
 }
 
-export const initStatePromise = initPersistentState();
+export const initStatePromise = isTestEnv ? Promise.resolve() : initPersistentState();
 
 export async function getAgentStateAsync(): Promise<AgentServerState> {
   await initStatePromise;

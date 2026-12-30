@@ -10,6 +10,7 @@ import {
 import { extractStructuredProductData } from './structuredExtractor';
 import { runGeminiSmartExtraction } from './geminiSmartExtractor';
 import { runGeminiSearchGrounding } from './geminiSearchGrounding';
+import { disambiguateCeneoCandidates } from './ceneoDisambiguator';
 import { extractMainProductImage, NOISE_CONTAINER_SELECTORS } from './cheerioExtractors';
 import {
   extractAmazonLanguagePath,
@@ -116,7 +117,8 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
   let promoCode: string | undefined;
   let originalPrice: number | undefined;
   let dealInsight: string | undefined;
-  let extractionMethod: 'structured_data' | 'gemini_smart' | 'gemini_search_grounding' | 'ceneo_comparator' | 'cheerio_dom' = 'cheerio_dom';
+  let citations: ScrapeResult['citations'];
+  let extractionMethod: ScrapeResult['extractionMethod'] = 'cheerio_dom';
 
   const targetSku = extractSkuFromUrl(targetFetchUrl);
   const ai = getGeminiClient();
@@ -276,6 +278,7 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
       if (groundedResult.currency) scrapedCurrency = groundedResult.currency;
       scrapedInStock = groundedResult.inStock ?? true;
       dealInsight = groundedResult.sourceNote;
+      citations = groundedResult.citations;
     }
   }
 
@@ -284,13 +287,20 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
   const isPolishDomain = parsedUrl.hostname.endsWith('.pl') || parsedUrl.hostname.includes('ceneo.') || scrapedCurrency === 'zł' || scrapedCurrency === 'PLN';
 
   if (stillNeedsPrice && isPolishDomain && (isAllegroUrl || isAmazonUrl || isBotBlocked || !isCeneoUrl)) {
-    let ceneoResult = await searchCeneoFallback(scrapedTitle);
+    const ceneoOptions = ai
+      ? {
+          disambiguate: (query: string, candidates: Array<{ price: number; title?: string; ceneoUrl?: string; score?: number }>) =>
+            disambiguateCeneoCandidates(ai, scrapedTitle || query, targetSku, candidates),
+        }
+      : undefined;
+
+    let ceneoResult = await searchCeneoFallback(scrapedTitle, ceneoOptions);
 
     if (!ceneoResult || !ceneoResult.price || ceneoResult.price === 0) {
       const simplifiedTitle = scrapedTitle.replace(/[^\w\s\u00C0-\u024F]/gi, ' ').split(/\s+/).filter((w) => w.length > 1).slice(0, 4).join(' ');
       if (simplifiedTitle && simplifiedTitle.length > 3) {
         await new Promise((resolve) => setTimeout(resolve, 300));
-        const retryResult = await searchCeneoFallback(simplifiedTitle);
+        const retryResult = await searchCeneoFallback(simplifiedTitle, ceneoOptions);
         if (retryResult && retryResult.price > 0) {
           ceneoResult = retryResult;
         }
@@ -354,5 +364,6 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
     promoCode,
     originalPrice,
     dealInsight,
+    citations,
   };
 }

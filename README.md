@@ -8,13 +8,13 @@ A feature-rich full-stack web application and automated background agent designe
 
 - 🕵️ **Parallel E-Commerce Price Checker**: Automated multi-process worker pool (4 parallel tasks) that periodically checks prices across Allegro, Amazon, Ceneo, Media Expert, RTV EURO AGD, X-Kom, Morele, Empire/Castorama, Zalando, eBay, and generic web stores.
 - 🤖 **Optimal 4-Tier Hybrid Extraction Pipeline**:
-  - **Tier 1 (Instant Structured Data)**: Sub-50ms high-confidence JSON-LD Schema.org, OpenGraph, and vendor DOM extraction (Amazon with cross-border delivery/VAT matching and carousel isolation, Adidas, Ceneo).
-  - **Tier 2 (Gemini Smart Extractor)**: Powered by Gemini (`gemini-3.7-flash`) to disambiguate complex pricing, detect active promo codes / coupon requirements, filter out monthly installments ("10 x 49 zł"), and select exact variant SKUs.
-  - **Tier 3 (Bot Protection Bypass)**: Real-time Google Search Grounding with Gemini combined with Ceneo price comparator fallback for Cloudflare 403 / anti-bot protected stores.
-  - **Tier 4 (Normalization & Currency Defaults)**: Polish and European multi-currency normalization with user alerts.
+  - **Tier 1 (Instant Structured Data)**: Sub-50ms high-confidence JSON-LD Schema.org, OpenGraph, and vendor DOM extraction (Amazon with cross-border delivery/VAT matching via `amazonSession.ts` and carousel isolation, Adidas, Ceneo).
+  - **Tier 2 (Gemini Smart Extractor)**: Powered by a shared Gemini runner (`geminiRunner.ts`) with env-configurable model fallbacks, native `AbortSignal` timeouts, and `429`/`503` circuit-breaker cooldowns to detect active promo codes, strip noise containers, ignore monthly installments, and select exact variant SKUs.
+  - **Tier 3 (Bot Protection Bypass & AI Disambiguation)**: Google Search Grounding with citation verification (`groundingMetadata.groundingChunks`), plus Ceneo price comparator fallback with Gemini disambiguation across top 5 candidates.
+  - **Tier 4 (Normalization, Guardrails & Metadata)**: Shared `priceUpdateHelper.ts` preserves promo codes, deal insights, and citations, avoids updating `lastChecked` on failed scrapes, and flags extreme price anomalies (`< 0.2x` or `> 5x`) before overwriting `lowestPrice` or sending alerts.
 - 📊 **Google Sheets Integration**: Synchronize tracked product data (title, current price, lowest price, availability, link, last check time) to custom or automatically created Google Sheets spreadsheets in real-time.
-- ☁️ **Google Drive Backup & Restore**: Automatic background synchronization of product database (`Price_Tracker_Products_Backup.json`) directly to user's Google Drive, plus local JSON file export/import and browser cache auto-restore options.
-- 📧 **Gmail Price Drop Alerts**: Automatic email notifications sent directly through user's Gmail OAuth connection whenever a product price drops significantly (≥5%).
+- ☁️ **Google Drive Backup & Restore**: Automatic Google Drive JSON backup (`Price_Tracker_Products_Backup.json`) synced on every manual full or single-product refresh and whenever products are added or removed (when signed in with Google), plus manual export/import and browser cache restore options.
+- 📧 **Gmail Price Drop Alerts**: Automatic email notifications sent directly through user's Gmail OAuth connection (from both server checks and client checks via `/api/email/send`) whenever a verified price drops significantly (≥5%) or hits your target price.
 - 🏷️ **Color Badges & Filter Controls**: Tag products with custom color badges (Blue, Green, Purple, Amber, Rose, Indigo, Cyan, Slate) and filter or search through products instantaneously.
 - 📈 **Interactive Price History Charts**: View daily minima, historical price drop percentages, and trend visualizers powered by Recharts.
 - ⚡ **Manual Price Override**: Override prices manually whenever stores enforce strict anti-bot protections.
@@ -36,7 +36,7 @@ A feature-rich full-stack web application and automated background agent designe
 
 ### **Integrations**
 - **Google Workspace APIs**: Google Sheets API v4, Google Drive API v3, and Gmail API v1.
-- **Google GenAI SDK**: `@google/genai` for server-side AI fallback extractions.
+- **Google GenAI SDK**: `@google/genai` for server-side AI extraction, citation-verified search grounding, and Ceneo candidate disambiguation.
 
 ---
 
@@ -50,8 +50,15 @@ A feature-rich full-stack web application and automated background agent designe
 Create a `.env` file in the root directory (refer to `.env.example`):
 
 ```env
-# Optional: Google Gemini API Key for AI fallback scraping & extraction
+# Optional: Google Gemini API Key for AI extraction, grounding & disambiguation
 GEMINI_API_KEY=your_gemini_api_key_here
+
+# Optional: Override default Gemini model fallback chains & timeouts
+GEMINI_SMART_MODELS=gemini-3.7-flash,gemini-3.1-flash-lite
+GEMINI_GROUNDING_MODELS=gemini-3.7-flash,gemini-3.1-flash-lite
+GEMINI_DISAMBIGUATE_MODELS=gemini-3.1-flash-lite,gemini-3.7-flash
+GEMINI_TIMEOUT_MS=5500
+GEMINI_GROUNDING_TIMEOUT_MS=8500
 
 # Required for Google Workspace OAuth (Sheets, Drive, Gmail)
 VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
@@ -76,14 +83,20 @@ npm run build
 npm start
 ```
 
-### **6. Code Linting & Testing**
-Validate TypeScript typing and run unit test suites:
+### **6. Code Linting, Guardrails & Testing**
+Validate TypeScript typing, repository rules, and unit/live test suites:
 ```bash
 # Type check code
 npm run lint
 
-# Run Vitest unit tests
+# Check 500-line limit, secret scan, and .gitignore hygiene
+npm run check:guidelines
+
+# Run deterministic offline Vitest unit & fixture tests
 npm test
+
+# Run opt-in live network scraper integration tests
+npm run test:live
 ```
 
 ---
@@ -98,11 +111,11 @@ npm test
 
 ## 🤖 AI SDLC & Project Guidelines
 
-This repository follows standard AI SDLC guidelines documented in [`AGENTS.md`](./AGENTS.md) and [`AI_SDLC.md`](./AI_SDLC.md):
-- **Continuous Quality Verification**: Automated linting (`npm run lint`), build validation (`npm run build`), and vitest testing (`npm test`).
+This repository follows standard AI SDLC guidelines documented in [`AGENTS.md`](./AGENTS.md) and [`AI_SDLC.md`](./AI_SDLC.md), enforced via `.github/workflows/ci.yml`:
+- **Continuous Quality Verification**: Automated linting (`npm run lint`), guideline checks (`npm run check:guidelines`), offline unit tests (`npm test`), and build validation (`npm run build`).
 - **500-Line Code Discipline**: Files are kept modular and under 500 lines of code.
 - **Credential Security**: Zero hardcoded credentials or API keys committed to repository.
-- **State Synchronization**: Isolated background agent state management and deterministic job progress tracking.
+- **State Synchronization**: Isolated background agent state management (via `StateStorageAdapter` in tests) and deterministic job progress tracking.
 
 ---
 

@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Product, CheckProgress, AgentLog } from '../types';
 import { getSecondsUntilNextNoonCET } from '../utils/timeUtils';
-import { recordDailyLowestPrice, getPreviousDayPrice } from '../utils/priceTrackerUtils';
+import { buildPriceDropEmailHtml } from '../utils/priceTrackerUtils';
+import { applyScrapedProductUpdate, PriceDropAlertItem } from '../utils/priceUpdateHelper';
+import { syncProductsToGoogleDriveBackup } from '../utils/driveBackup';
+import { getAccessToken } from '../auth';
 
 export function usePriceChecker(
   products: Product[],
@@ -131,7 +134,7 @@ export function usePriceChecker(
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
-    const priceDropsDetected: Array<{ title: string; oldPrice: number; newPrice: number; currency: string; url: string }> = [];
+    const priceDropsDetected: PriceDropAlertItem[] = [];
     const updatedProducts: Product[] = [...currentProducts];
     const CONCURRENCY_LIMIT = 4;
     let nextProductIndex = 0;
@@ -165,71 +168,29 @@ export function usePriceChecker(
 
             if (res.ok) {
               const data = await res.json();
-              if (data.price && data.price > 0) {
-                const currentP = data.price;
-                const lowestP = Math.min(prod.lowestPrice || currentP, currentP);
-                const highestP = Math.max(prod.highestPrice || currentP, currentP);
+              const { updated, succeeded, anomaly, alertItem } = applyScrapedProductUpdate(
+                prod,
+                { ...data, url: data.url || targetUrl },
+                emailSettingsRef.current
+              );
+              updatedProducts[i] = updated;
 
-                const newHistory = recordDailyLowestPrice(prod.priceHistory || [], currentP);
-                const prevP = getPreviousDayPrice(newHistory) ?? prod.previousPrice;
-                const activeEmailSettings = emailSettingsRef.current;
-
-                if (activeEmailSettings?.enabled && activeEmailSettings?.recipientEmail) {
-                  const dropPercent = prevP !== null && prevP > 0 ? ((prevP - currentP) / prevP) * 100 : 0;
-                  const minDropReq = activeEmailSettings.minDropPercent || 5;
-
-                  const qualifiesDrop = prevP !== null && currentP < prevP && dropPercent >= minDropReq;
-                  const qualifiesTarget = prod.targetPrice && currentP <= prod.targetPrice;
-
-                  let triggerEmail = false;
-                  if (activeEmailSettings.alertOnlyOnTargetHit) {
-                    if (qualifiesTarget) triggerEmail = true;
-                  } else if (activeEmailSettings.alertOnPriceDrop) {
-                    if (qualifiesDrop || qualifiesTarget) triggerEmail = true;
-                  }
-
-                  if (triggerEmail && prevP !== null) {
-                    priceDropsDetected.push({
-                      title: data.title || prod.title,
-                      oldPrice: prevP,
-                      newPrice: currentP,
-                      currency: data.currency || prod.currency || 'zł',
-                      url: data.url || targetUrl,
-                    });
-                  }
+              if (succeeded) {
+                if (alertItem) {
+                  priceDropsDetected.push(alertItem);
                 }
-
-                updatedProducts[i] = {
-                  ...prod,
-                  url: data.url || targetUrl,
-                  title: data.title || prod.title,
-                  currentPrice: currentP,
-                  previousPrice: prevP,
-                  lowestPrice: lowestP,
-                  highestPrice: highestP,
-                  currency: data.currency || prod.currency || 'zł',
-                  inStock: data.inStock !== undefined ? data.inStock : true,
-                  imageUrl: data.imageUrl || prod.imageUrl,
-                  lastChecked: new Date().toISOString(),
-                  needsManualPrice: data.needsManualPrice,
-                  scrapeWarning: data.scrapeWarning,
-                  priceHistory: newHistory,
-                  status: 'active',
-                };
-
-                addLog(
-                  'success',
-                  `Checked "${data.title || prod.title}": ${currentP} ${data.currency || 'zł'}${
-                    data.fetchedFromCeneo ? ' (via Ceneo fallback)' : ''
-                  }`,
-                  data.scrapeWarning
-                );
+                if (anomaly.isAnomaly) {
+                  addLog('warning', `Anomaly flagged for "${updated.title}": ${anomaly.warning}`);
+                } else {
+                  addLog(
+                    'success',
+                    `Checked "${updated.title}": ${updated.currentPrice} ${updated.currency}${
+                      data.fetchedFromCeneo ? ' (via Ceneo fallback)' : ''
+                    }`,
+                    updated.scrapeWarning
+                  );
+                }
               } else {
-                updatedProducts[i] = {
-                  ...prod,
-                  scrapeWarning: data.scrapeWarning || 'Unable to fetch current price',
-                  status: 'error',
-                };
                 addLog('warning', `Could not read price for "${prod.title}".`, data.scrapeWarning);
               }
             } else {
@@ -265,6 +226,33 @@ export function usePriceChecker(
         setProducts(updatedProducts);
         addLog('success', `Completed parallel price checks for all ${totalCount} product(s).`);
 
+        const activeEmailSettings = emailSettingsRef.current;
+        if (priceDropsDetected.length > 0 && activeEmailSettings?.enabled && activeEmailSettings?.recipientEmail && tokenRef.current) {
+          fetch('/api/email/send', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${tokenRef.current}`,
+            },
+            body: JSON.stringify({
+              recipientEmail: activeEmailSettings.recipientEmail,
+              subject: `[Price Alert] ${priceDropsDetected.length} item(s) dropped in price!`,
+              htmlBody: buildPriceDropEmailHtml(priceDropsDetected),
+            }),
+          })
+            .then((r) => {
+              if (r.ok) {
+                addLog('success', `Sent price drop alert for ${priceDropsDetected.length} item(s) to ${activeEmailSettings.recipientEmail}.`);
+              } else {
+                addLog('warning', 'Price drop alert could not be sent (check Gmail sign-in).');
+              }
+            })
+            .catch(() => addLog('warning', 'Failed to send price drop email alert.'));
+        }
+
+        const activeToken = tokenRef.current || (await getAccessToken().catch(() => null));
+        syncProductsToGoogleDriveBackup(updatedProducts, activeToken, addLog).catch(() => {});
+
         // Sync to server asynchronously
         fetch('/api/agent/config', {
           method: 'POST',
@@ -274,7 +262,7 @@ export function usePriceChecker(
             scheduleInterval: scheduleIntervalRef.current,
             sheetInfo: sheetInfoRef.current,
             emailSettings: emailSettingsRef.current,
-            googleToken: tokenRef.current,
+            googleToken: activeToken,
           }),
         }).catch((e) => console.warn('Failed to sync completed run to agent server:', e));
       }

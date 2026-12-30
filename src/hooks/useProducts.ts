@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Product, ColorBadgeOption } from '../types';
+import { syncProductsToGoogleDriveBackup } from '../utils/driveBackup';
+import { getAccessToken } from '../auth';
 
 export function useProducts(
   sheetInfo: any,
@@ -42,6 +44,11 @@ export function useProducts(
     }).catch((e) => console.warn('Failed to sync products to agent server:', e));
   };
 
+  const syncDriveBackup = async (updatedProducts: Product[], allowEmpty = false) => {
+    const activeToken = token || (await getAccessToken().catch(() => null));
+    await syncProductsToGoogleDriveBackup(updatedProducts, activeToken, addLog, fetch, { allowEmpty });
+  };
+
   const handleRestoreProducts = (newProducts: Product[]) => {
     setProducts(newProducts);
     localStorage.setItem('price_tracker_products', JSON.stringify(newProducts));
@@ -73,6 +80,7 @@ export function useProducts(
     setProducts(updated);
     addLog?.('info', `Added new product: "${newProduct.title}"`, `URL: ${newProduct.url}`);
     syncToServer(updated);
+    syncDriveBackup(updated, false).catch(() => {});
   };
 
   const handleDeleteProduct = (id: string) => {
@@ -83,6 +91,7 @@ export function useProducts(
       addLog?.('info', `Removed product: "${productToDelete.title}"`);
     }
     syncToServer(updated);
+    syncDriveBackup(updated, true).catch(() => {});
   };
 
   const handleSetTargetPrice = (id: string, targetPrice?: number) => {

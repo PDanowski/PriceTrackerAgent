@@ -265,9 +265,43 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </span>
         </div>
 
-        {product.scrapeWarning && (
+        {(product.promoCode || product.dealInsight || (product.originalPrice && product.originalPrice > product.currentPrice)) && (
+          <div className="mt-2.5 px-2.5 py-1.5 rounded-lg bg-emerald-50/80 border border-emerald-200/70 text-[11px] text-emerald-900 leading-snug space-y-0.5">
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 font-semibold">
+              {product.promoCode && <span>Code: {product.promoCode}</span>}
+              {product.originalPrice && product.originalPrice > product.currentPrice && (
+                <span className="text-emerald-700/80 line-through font-normal">
+                  {formatPrice(product.originalPrice, product.currency)}
+                </span>
+              )}
+            </div>
+            {product.dealInsight && <div className="text-emerald-800/90 font-normal">{product.dealInsight}</div>}
+          </div>
+        )}
+
+        {product.priceAnomalyWarning && (
+          <div className="mt-2.5 px-2.5 py-1.5 rounded-lg bg-rose-50/90 border border-rose-200/80 text-[11px] text-rose-800 leading-snug">
+            {product.priceAnomalyWarning}
+          </div>
+        )}
+
+        {product.scrapeWarning && product.scrapeWarning !== product.priceAnomalyWarning && (
           <div className="mt-2.5 px-2.5 py-1.5 rounded-lg bg-amber-50/90 border border-amber-200/80 text-[11px] text-amber-800 leading-snug">
             {product.scrapeWarning}
+          </div>
+        )}
+
+        {product.citations && product.citations.length > 0 && (
+          <div className="mt-1.5 text-[10px] text-slate-500 truncate">
+            Source:{' '}
+            <a
+              href={product.citations[0].uri}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-emerald-600"
+            >
+              {product.citations[0].title || product.citations[0].uri}
+            </a>
           </div>
         )}
       </div>

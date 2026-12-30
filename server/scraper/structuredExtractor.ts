@@ -170,6 +170,13 @@ export function extractStructuredProductData(
     if (amzPrice > 0) {
       price = amzPrice;
       confidence = 'high';
+      if (!currency) {
+        const buyboxText = $clean('#corePriceDisplay_desktop_feature_div, #desktop_buybox, #buybox').text();
+        if (buyboxText.includes('€') || /\bEUR\b/i.test(buyboxText)) currency = '€';
+        else if (buyboxText.includes('zł') || /\bPLN\b/i.test(buyboxText)) currency = 'zł';
+        else if (buyboxText.includes('£') || /\bGBP\b/i.test(buyboxText)) currency = '£';
+        else if (buyboxText.includes('$') || /\bUSD\b/i.test(buyboxText)) currency = '$';
+      }
     }
   }
 

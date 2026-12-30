@@ -51,6 +51,12 @@ export interface Product {
   lastError?: string;
   scrapeWarning?: string;
   needsManualPrice?: boolean;
+  extractionMethod?: 'structured_data' | 'gemini_smart' | 'gemini_search_grounding' | 'ceneo_comparator' | 'cheerio_dom';
+  promoCode?: string;
+  originalPrice?: number;
+  dealInsight?: string;
+  priceAnomalyWarning?: string;
+  citations?: Array<{ uri: string; title?: string }>;
 }
 
 export interface GoogleSheetInfo {
@@ -86,4 +92,10 @@ export interface ScrapeResult {
   inStock: boolean;
   imageUrl?: string;
   rawText?: string;
+  extractionMethod?: 'structured_data' | 'gemini_smart' | 'gemini_search_grounding' | 'ceneo_comparator' | 'cheerio_dom';
+  promoCode?: string;
+  originalPrice?: number;
+  dealInsight?: string;
+  citations?: Array<{ uri: string; title?: string }>;
+  priceAnomalyWarning?: string;
 }

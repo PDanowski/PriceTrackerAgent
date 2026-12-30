@@ -1,3 +1,15 @@
+export type ExtractionMethod =
+  | 'structured_data'
+  | 'gemini_smart'
+  | 'gemini_search_grounding'
+  | 'ceneo_comparator'
+  | 'cheerio_dom';
+
+export interface GroundingCitation {
+  uri: string;
+  title?: string;
+}
+
 export interface ScrapeResult {
   title: string;
   price: number;
@@ -10,10 +22,12 @@ export interface ScrapeResult {
   scrapeWarning?: string;
   fetchedFromCeneo: boolean;
   overrodeUrlToCeneo: boolean;
-  extractionMethod?: 'structured_data' | 'gemini_smart' | 'gemini_search_grounding' | 'ceneo_comparator' | 'cheerio_dom';
+  extractionMethod?: ExtractionMethod;
   promoCode?: string;
   originalPrice?: number;
   dealInsight?: string;
+  citations?: GroundingCitation[];
+  priceAnomalyWarning?: string;
 }
 
 export interface UserAgentConfig {

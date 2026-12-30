@@ -1,5 +1,11 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, GenerateContentResponse } from '@google/genai';
 import { parsePriceString } from './utils';
+import { parseGeminiJson, runGeminiWithFallback } from './geminiRunner';
+
+export interface GroundingCitation {
+  uri: string;
+  title?: string;
+}
 
 export interface SearchGroundingResult {
   title?: string;
@@ -7,17 +13,43 @@ export interface SearchGroundingResult {
   currency?: string;
   inStock?: boolean;
   sourceNote?: string;
+  citations?: GroundingCitation[];
+  hasVerifiedCitation?: boolean;
+}
+
+/**
+ * Extracts verified web citation URLs from Gemini's groundingMetadata chunks.
+ */
+export function extractGroundingCitations(response?: GenerateContentResponse | null): GroundingCitation[] {
+  const chunks = response?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+  if (!Array.isArray(chunks)) return [];
+
+  const seen = new Set<string>();
+  const citations: GroundingCitation[] = [];
+  for (const chunk of chunks) {
+    const uri = chunk?.web?.uri;
+    if (uri && !seen.has(uri)) {
+      seen.add(uri);
+      citations.push({
+        uri,
+        title: chunk?.web?.title || undefined,
+      });
+    }
+  }
+  return citations;
 }
 
 /**
  * Uses Gemini with Google Search Grounding to find live pricing when a website
  * employs aggressive bot-detection (Cloudflare 403, Captcha, Access Denied).
+ * Verifies citations returned in groundingMetadata to reject ungrounded guesses.
  */
 export async function runGeminiSearchGrounding(
   ai: GoogleGenAI,
   productQuery: string,
   targetDomain: string,
-  sku: string | null
+  sku: string | null,
+  parentSignal?: AbortSignal
 ): Promise<SearchGroundingResult | null> {
   try {
     const searchQuery = [
@@ -43,58 +75,46 @@ Respond ONLY with a JSON object in this exact format:
   "foundStore": "<name of store where price was found>"
 }`;
 
-    const modelsToTry = ['gemini-3.7-flash', 'gemini-3.1-flash-lite'];
-    let rawText = '';
+    const run = await runGeminiWithFallback(ai, {
+      purpose: 'search',
+      contents: prompt,
+      config: {
+        tools: [{ googleSearch: {} }],
+      },
+      parentSignal,
+    });
 
-    for (const modelName of modelsToTry) {
-      try {
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Search grounding request timeout')), 5000)
-        );
+    if (!run) return null;
 
-        const apiPromise = ai.models.generateContent({
-          model: modelName,
-          contents: prompt,
-          config: {
-            tools: [{ googleSearch: {} }],
-          },
-        });
-
-        const response = await Promise.race([apiPromise, timeoutPromise]);
-        rawText = response.text?.trim() || '';
-        if (rawText) break;
-      } catch (err: any) {
-        const msg = err?.message || String(err);
-        if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('429') || msg.includes('timeout')) {
-          continue;
-        }
-        console.warn(`Gemini Search Grounding note (${modelName}):`, msg.slice(0, 100));
-      }
+    const citations = extractGroundingCitations(run.response);
+    const hasGroundingMetadata = Boolean(run.response?.candidates?.[0]?.groundingMetadata);
+    // Reject explicitly ungrounded results when groundingMetadata is present with zero citations
+    if (hasGroundingMetadata && citations.length === 0) {
+      return null;
     }
 
-    if (!rawText) return null;
+    const parsed = parseGeminiJson<Record<string, any>>(run.text);
+    if (!parsed) return null;
 
-    // Parse JSON block from model response
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      const priceNum = typeof parsed.price === 'number' ? parsed.price : parsePriceString(parsed.price);
+    const priceNum = typeof parsed.price === 'number' ? parsed.price : parsePriceString(parsed.price);
+    if (!(priceNum > 0 && priceNum < 500000)) return null;
 
-      if (priceNum > 0 && priceNum < 500000) {
-        let currency = parsed.currency ? String(parsed.currency).trim() : 'zł';
-        if (currency === 'PLN') currency = 'zł';
-        else if (currency === 'EUR') currency = '€';
-        else if (currency === 'USD') currency = '$';
+    let currency = parsed.currency ? String(parsed.currency).trim() : 'zł';
+    if (currency === 'PLN') currency = 'zł';
+    else if (currency === 'EUR') currency = '€';
+    else if (currency === 'USD') currency = '$';
+    else if (currency === 'GBP') currency = '£';
 
-        return {
-          title: parsed.title,
-          price: priceNum,
-          currency,
-          inStock: typeof parsed.inStock === 'boolean' ? parsed.inStock : true,
-          sourceNote: parsed.foundStore ? `Retrieved via Google Search Grounding from ${parsed.foundStore}` : undefined,
-        };
-      }
-    }
+    const storeLabel = parsed.foundStore || citations[0]?.title || targetDomain;
+    return {
+      title: parsed.title,
+      price: priceNum,
+      currency,
+      inStock: typeof parsed.inStock === 'boolean' ? parsed.inStock : true,
+      citations,
+      hasVerifiedCitation: citations.length > 0,
+      sourceNote: storeLabel ? `Retrieved via Google Search Grounding from ${storeLabel}` : undefined,
+    };
   } catch (err: any) {
     console.warn('Gemini Search Grounding extraction error:', err?.message || err);
   }
