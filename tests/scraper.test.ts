@@ -41,6 +41,17 @@ describe('Scraper & URL Helper Utilities', () => {
     expect(res.fetchedFromCeneo).toBe(false);
   }, 20000);
 
+  it('scrapes Amazon.de /-/pl/ product URL with Polish delivery VAT price and ignores carousel prices', async () => {
+    const { scrapeProductDetails } = await import('../server/scraper');
+    const amzDeUrl = 'https://www.amazon.de/-/pl/dp/B0HFM8Q53B/ref=mp_s_a_1_13?crid=32Q13323IPOH9&keywords=momcozy+waschmaschine&qid=1798658130&sr=8-13';
+
+    const res = await scrapeProductDetails(amzDeUrl);
+    expect(res.price).toBeGreaterThan(100);
+    expect(res.currency).toBe('€');
+    expect(res.fetchedFromCeneo).toBe(false);
+    expect(res.extractionMethod).toBe('structured_data');
+  }, 25000);
+
   it('scrapes x-kom product URL and returns price via Ceneo fallback', async () => {
     const { scrapeProductDetails } = await import('../server/scraper');
     const xkomUrl = 'https://www.x-kom.pl/p/1361010-myszka-bezprzewodowa-silver-monkey-bezprzewodowa-mysz-optyczna-ergonomic-plus.html#Specyfikacja';

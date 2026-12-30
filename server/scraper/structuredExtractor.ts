@@ -6,6 +6,7 @@ import {
   extractMainProductImage,
   extractAdidasPrice,
   extractAmazonPrice,
+  NOISE_CONTAINER_SELECTORS,
 } from './cheerioExtractors';
 
 /**
@@ -28,14 +29,15 @@ export function extractStructuredProductData(
     return { title, price, currency, inStock, imageUrl, confidence };
   }
 
+  const isAmazon = parsedUrl.hostname.includes('amazon.');
   const $clean = cheerio.load(html);
 
   // Remove carousels and recommendations to avoid picking up related product prices
-  $clean('aside, footer, nav, .recommended, .suggestions, .suggested-products, .related-products, .similar-items, #recommendations, .cross-sell, .up-sell, [data-component="carousel"], [data-auto-id="color-picker"], [data-auto-id="color-variations"], [class*="color-variation"], [class*="color_variation"], [class*="colour-variation"], [class*="variant-picker"], [class*="other-colors"], .product-variants, .variant-selector, .available-colors, .color-swatches, .swatches, .other-variants').remove();
+  $clean(NOISE_CONTAINER_SELECTORS).remove();
   $clean('.a-text-price, .a-text-strike, del, s, .strike, .old-price, .basisPrice, .original-price, [data-a-stripe], .listPrice, #listPrice, #priceblock_listprice, .was-price, .rrp-price').remove();
 
-  // 1. Check embedded SKU JSON pattern
-  if (targetSku) {
+  // 1. Check embedded SKU JSON pattern (non-Amazon stores only; Amazon uses dedicated buybox extraction)
+  if (targetSku && !isAmazon) {
     const skuRegex1 = new RegExp(`"${targetSku}"[\\s\\S]{1,600}?"(?:unit_sale_price|sale_price|salePrice|priceValue|price|amount)"\\s*:\\s*"?([\\d\\.\\,]+)"?`, 'i');
     const match1 = html.match(skuRegex1);
     if (match1 && match1[1]) {

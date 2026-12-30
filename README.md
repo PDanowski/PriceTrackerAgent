@@ -8,7 +8,7 @@ A feature-rich full-stack web application and automated background agent designe
 
 - 🕵️ **Parallel E-Commerce Price Checker**: Automated multi-process worker pool (4 parallel tasks) that periodically checks prices across Allegro, Amazon, Ceneo, Media Expert, RTV EURO AGD, X-Kom, Morele, Empire/Castorama, Zalando, eBay, and generic web stores.
 - 🤖 **Optimal 4-Tier Hybrid Extraction Pipeline**:
-  - **Tier 1 (Instant Structured Data)**: Sub-50ms high-confidence JSON-LD Schema.org, OpenGraph, and vendor DOM extraction (Amazon, Adidas, Ceneo).
+  - **Tier 1 (Instant Structured Data)**: Sub-50ms high-confidence JSON-LD Schema.org, OpenGraph, and vendor DOM extraction (Amazon with cross-border delivery/VAT matching and carousel isolation, Adidas, Ceneo).
   - **Tier 2 (Gemini Smart Extractor)**: Powered by Gemini (`gemini-3.7-flash`) to disambiguate complex pricing, detect active promo codes / coupon requirements, filter out monthly installments ("10 x 49 zł"), and select exact variant SKUs.
   - **Tier 3 (Bot Protection Bypass)**: Real-time Google Search Grounding with Gemini combined with Ceneo price comparator fallback for Cloudflare 403 / anti-bot protected stores.
   - **Tier 4 (Normalization & Currency Defaults)**: Polish and European multi-currency normalization with user alerts.

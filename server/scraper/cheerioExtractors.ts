@@ -172,6 +172,47 @@ export function extractAdidasPrice($clean: cheerio.CheerioAPI, html: string, tar
   return price;
 }
 
+export const NOISE_CONTAINER_SELECTORS = [
+  'aside',
+  'footer',
+  'nav',
+  '.recommended',
+  '.suggestions',
+  '.suggested-products',
+  '.related-products',
+  '.similar-items',
+  '#recommendations',
+  '.cross-sell',
+  '.up-sell',
+  '[data-component="carousel"]',
+  '.a-carousel',
+  '.a-carousel-card',
+  '.a-carousel-container',
+  '.p13n-sc-uncoverable-faceout',
+  '#rhf',
+  '#similarities_feature_div',
+  '[id*="sims-"]',
+  '[id*="sp_detail"]',
+  '[id*="carousel"]',
+  '.sp_dp_sponsored',
+  '.sponsored-products-dp',
+  '[data-cel-widget*="sims"]',
+  '[data-cel-widget*="carousel"]',
+  '[data-auto-id="color-picker"]',
+  '[data-auto-id="color-variations"]',
+  '[class*="color-variation"]',
+  '[class*="color_variation"]',
+  '[class*="colour-variation"]',
+  '[class*="variant-picker"]',
+  '[class*="other-colors"]',
+  '.product-variants',
+  '.variant-selector',
+  '.available-colors',
+  '.color-swatches',
+  '.swatches',
+  '.other-variants',
+].join(', ');
+
 export function extractAmazonPrice($clean: cheerio.CheerioAPI, html: string): number {
   const primaryPriceContainerSelectors = [
     '#corePriceDisplay_desktop_feature_div',
@@ -186,13 +227,14 @@ export function extractAmazonPrice($clean: cheerio.CheerioAPI, html: string): nu
     '#priceblock_dealprice',
     '#priceblock_ourprice',
     '#priceblock_saleprice',
+    '#desktop_buybox',
     '#buybox',
   ];
 
   const amzPriceSelectors = [
     '.priceToPay .a-offscreen',
-    '.a-price:not(.a-text-price) .a-offscreen',
     '.apexPriceToPay .a-offscreen',
+    '.a-price:not(.a-text-price):not(.a-price-per-unit) .a-offscreen',
     '#price_inside_buybox',
     '#newBuyBoxPrice',
     '#priceblock_dealprice',
@@ -222,8 +264,8 @@ export function extractAmazonPrice($clean: cheerio.CheerioAPI, html: string): nu
     }
 
     if (!scrapedPrice || scrapedPrice === 0) {
-      const whole = $container.find('.a-price-whole').first().text().trim();
-      const fraction = $container.find('.a-price-fraction').first().text().trim();
+      const whole = $container.find('.priceToPay .a-price-whole, .a-price:not(.a-text-price) .a-price-whole').first().text().trim();
+      const fraction = $container.find('.priceToPay .a-price-fraction, .a-price:not(.a-text-price) .a-price-fraction').first().text().trim();
       if (whole) {
         const cleanW = whole.replace(/[^\d]/g, '');
         const cleanF = fraction ? fraction.replace(/[^\d]/g, '') : '00';
@@ -238,8 +280,16 @@ export function extractAmazonPrice($clean: cheerio.CheerioAPI, html: string): nu
     }
   }
 
+  // Only check explicit buybox IDs globally (never generic .a-price, which hits carousels/ads).
   if (!scrapedPrice || scrapedPrice === 0) {
-    for (const sel of amzPriceSelectors) {
+    const strictBuyboxIds = [
+      '#price_inside_buybox',
+      '#newBuyBoxPrice',
+      '#priceblock_dealprice',
+      '#priceblock_ourprice',
+      '#priceblock_saleprice',
+    ];
+    for (const sel of strictBuyboxIds) {
       const txt = $clean(sel).first().text().trim();
       if (txt) {
         const match = txt.match(/(\d[\d\s\.]*[\,\.]\d{2}|\d[\d\s]*)/);
@@ -254,14 +304,11 @@ export function extractAmazonPrice($clean: cheerio.CheerioAPI, html: string): nu
     }
   }
 
+  // Only match unambiguous buybox JSON keys; avoid generic "price"/"amount" across 1.6MB page scripts.
   if (!scrapedPrice || scrapedPrice === 0) {
     const jsonPriceRegexes = [
-      /"priceAmount"\s*:\s*([\d\.]+)/,
       /"buyingPrice"\s*:\s*([\d\.]+)/,
       /"priceToPay"\s*:\s*([\d\.]+)/,
-      /"displayPrice"\s*:\s*"([^"]+)"/,
-      /"price"\s*:\s*([\d\.]+)/,
-      /"amount"\s*:\s*([\d\.]+)/,
     ];
     for (const reg of jsonPriceRegexes) {
       const match = html.match(reg);

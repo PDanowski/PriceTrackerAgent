@@ -1,17 +1,17 @@
 {
   "scheduleInterval": "3hr",
   "lastRunTime": null,
-  "nextRunTime": "2026-08-30T00:51:30.027Z",
+  "nextRunTime": "2026-12-31T01:30:33.848Z",
   "isRunning": false,
   "checkProgress": null,
   "products": [],
   "sheetInfo": {
-    "id": "1MNA1dQZLJdEygLdE4HD9mtWUrnhK2EuDguH8R0SI2B4",
     "name": "Product Price Tracker Output",
-    "url": "https://docs.google.com/spreadsheets/d/1MNA1dQZLJdEygLdE4HD9mtWUrnhK2EuDguH8R0SI2B4/edit",
+    "syncedRowCount": 14,
     "lastSynced": "2026-08-26T09:59:42.425Z",
     "autoSync": true,
-    "syncedRowCount": 14
+    "url": "https://docs.google.com/spreadsheets/d/1MNA1dQZLJdEygLdE4HD9mtWUrnhK2EuDguH8R0SI2B4/edit",
+    "id": "1MNA1dQZLJdEygLdE4HD9mtWUrnhK2EuDguH8R0SI2B4"
   },
   "emailSettings": {
     "enabled": true,
@@ -24,156 +24,163 @@
   "googleToken": null,
   "logs": [
     {
-      "id": "log-1788029490038-287xx",
-      "timestamp": "2026-08-29T18:51:30.038Z",
+      "id": "log-1798659033856-7vjq9",
+      "timestamp": "2026-12-30T19:30:33.856Z",
       "type": "info",
       "message": "Test log message",
       "details": "Some extra details"
     },
     {
+      "timestamp": "2026-08-29T18:51:30.038Z",
+      "details": "Some extra details",
+      "type": "info",
+      "id": "log-1788029490038-287xx",
+      "message": "Test log message"
+    },
+    {
+      "details": "Some extra details",
+      "message": "Test log message",
       "id": "log-1788029445512-bnm7p",
       "timestamp": "2026-08-29T18:50:45.512Z",
-      "type": "info",
-      "message": "Test log message",
-      "details": "Some extra details"
+      "type": "info"
     },
     {
-      "id": "log-1788028815771-simsw",
-      "timestamp": "2026-08-29T18:40:15.771Z",
       "type": "success",
+      "timestamp": "2026-08-29T18:40:15.771Z",
+      "id": "log-1788028815771-simsw",
       "message": "Automated server check completed. Next run scheduled for: 2026-08-29T21:40:15.771Z"
     },
     {
-      "id": "log-1788028815769-g74x3",
       "timestamp": "2026-08-29T18:40:15.769Z",
       "type": "warning",
-      "message": "Price check for \"Buty Cloudfoam Flex Smart Casual KI4916\" returned no price or needs manual entry."
+      "message": "Price check for \"Buty Cloudfoam Flex Smart Casual KI4916\" returned no price or needs manual entry.",
+      "id": "log-1788028815769-g74x3"
     },
     {
       "id": "log-1788028814581-l8jt0",
-      "timestamp": "2026-08-29T18:40:14.581Z",
       "type": "warning",
-      "message": "Price check for \"BUTY CLOUDFOAM FLEX RAPIDFIT HP6993\" returned no price or needs manual entry."
+      "message": "Price check for \"BUTY CLOUDFOAM FLEX RAPIDFIT HP6993\" returned no price or needs manual entry.",
+      "timestamp": "2026-08-29T18:40:14.581Z"
     },
     {
       "id": "log-1788028811986-g1mtn",
-      "timestamp": "2026-08-29T18:40:11.986Z",
       "type": "success",
+      "timestamp": "2026-08-29T18:40:11.986Z",
       "message": "Scraped \"Engel Naturalny, polar, 100% wełna B0CH8KJ5PW\": 81.48 zł"
     },
     {
-      "id": "log-1788028811799-n36ga",
-      "timestamp": "2026-08-29T18:40:11.799Z",
       "type": "success",
-      "message": "Scraped \"Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25\": 846.86 zł"
+      "message": "Scraped \"Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25\": 846.86 zł",
+      "timestamp": "2026-08-29T18:40:11.799Z",
+      "id": "log-1788028811799-n36ga"
     },
     {
       "id": "log-1788028810045-2emsg",
       "timestamp": "2026-08-29T18:40:10.045Z",
-      "type": "info",
-      "message": "Background scraping product [8/8]: Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25..."
+      "message": "Background scraping product [8/8]: Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25...",
+      "type": "info"
     },
     {
-      "id": "log-1788028810043-eahxm",
       "timestamp": "2026-08-29T18:40:10.043Z",
       "type": "success",
-      "message": "Scraped \"Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro\": 449 zł"
+      "message": "Scraped \"Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro\": 449 zł",
+      "id": "log-1788028810043-eahxm"
     },
     {
+      "message": "Background scraping product [7/8]: Engel Naturalny, polar, 100% wełna B0CH8KJ5PW...",
       "id": "log-1788028809887-u1c8u",
       "timestamp": "2026-08-29T18:40:09.887Z",
-      "type": "info",
-      "message": "Background scraping product [7/8]: Engel Naturalny, polar, 100% wełna B0CH8KJ5PW..."
+      "type": "info"
     },
     {
-      "id": "log-1788028809870-k4d1u",
       "timestamp": "2026-08-29T18:40:09.870Z",
-      "type": "success",
-      "message": "Scraped \"Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro\": 359.2 zł"
+      "id": "log-1788028809870-k4d1u",
+      "message": "Scraped \"Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro\": 359.2 zł",
+      "type": "success"
     },
     {
       "id": "log-1788028809354-yufqk",
-      "timestamp": "2026-08-29T18:40:09.354Z",
       "type": "info",
-      "message": "Background scraping product [6/8]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro..."
+      "message": "Background scraping product [6/8]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro...",
+      "timestamp": "2026-08-29T18:40:09.354Z"
     },
     {
-      "id": "log-1788028809353-zsj84",
-      "timestamp": "2026-08-29T18:40:09.353Z",
+      "message": "Scraped \"GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1\": 299.99 zł",
       "type": "success",
-      "message": "Scraped \"GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1\": 299.99 zł"
+      "id": "log-1788028809353-zsj84",
+      "timestamp": "2026-08-29T18:40:09.353Z"
     },
     {
       "id": "log-1788028809096-gcwlm",
-      "timestamp": "2026-08-29T18:40:09.096Z",
       "type": "info",
-      "message": "Background scraping product [5/8]: Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro..."
+      "message": "Background scraping product [5/8]: Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro...",
+      "timestamp": "2026-08-29T18:40:09.096Z"
     },
     {
       "id": "log-1788028809094-1zxju",
       "timestamp": "2026-08-29T18:40:09.094Z",
-      "type": "success",
-      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł"
+      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł",
+      "type": "success"
     },
     {
-      "id": "log-1788028807118-zufrm",
+      "message": "Background scraping product [4/8]: BUTY CLOUDFOAM FLEX RAPIDFIT HP6993...",
       "timestamp": "2026-08-29T18:40:07.118Z",
       "type": "info",
-      "message": "Background scraping product [4/8]: BUTY CLOUDFOAM FLEX RAPIDFIT HP6993..."
+      "id": "log-1788028807118-zufrm"
     },
     {
-      "id": "log-1788028807114-0gzrm",
+      "message": "Background scraping product [3/8]: Buty Cloudfoam Flex Smart Casual KI4916...",
       "timestamp": "2026-08-29T18:40:07.114Z",
       "type": "info",
-      "message": "Background scraping product [3/8]: Buty Cloudfoam Flex Smart Casual KI4916..."
+      "id": "log-1788028807114-0gzrm"
     },
     {
       "id": "log-1788028807109-4b70v",
-      "timestamp": "2026-08-29T18:40:07.109Z",
+      "message": "Background scraping product [2/8]: WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG...",
       "type": "info",
-      "message": "Background scraping product [2/8]: WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG..."
+      "timestamp": "2026-08-29T18:40:07.109Z"
     },
     {
-      "id": "log-1788028807098-ehl5r",
       "timestamp": "2026-08-29T18:40:07.098Z",
-      "type": "info",
-      "message": "Background scraping product [1/8]: GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1..."
+      "id": "log-1788028807098-ehl5r",
+      "message": "Background scraping product [1/8]: GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1...",
+      "type": "info"
     },
     {
       "id": "log-1788028807093-s5j96",
+      "message": "Automated server agent execution started with controlled concurrency (4 parallel workers) for 8 products...",
       "timestamp": "2026-08-29T18:40:07.093Z",
-      "type": "info",
-      "message": "Automated server agent execution started with controlled concurrency (4 parallel workers) for 8 products..."
+      "type": "info"
     },
     {
-      "id": "log-1787946996167-iavxm",
-      "timestamp": "2026-08-28T19:56:36.167Z",
       "type": "success",
-      "message": "Automated server check completed. Next run scheduled for: 2026-08-28T22:56:36.167Z"
+      "message": "Automated server check completed. Next run scheduled for: 2026-08-28T22:56:36.167Z",
+      "id": "log-1787946996167-iavxm",
+      "timestamp": "2026-08-28T19:56:36.167Z"
     },
     {
-      "id": "log-1787946996165-x1356",
       "timestamp": "2026-08-28T19:56:36.165Z",
       "type": "warning",
-      "message": "Price check for \"Buty Cloudfoam Flex Smart Casual KI4916\" returned no price or needs manual entry."
+      "message": "Price check for \"Buty Cloudfoam Flex Smart Casual KI4916\" returned no price or needs manual entry.",
+      "id": "log-1787946996165-x1356"
     },
     {
+      "type": "success",
       "id": "log-1787946993959-vkvgi",
-      "timestamp": "2026-08-28T19:56:33.959Z",
-      "type": "success",
-      "message": "Scraped \"BUTY CLOUDFOAM FLEX RAPIDFIT HP6993\": 279 zł"
+      "message": "Scraped \"BUTY CLOUDFOAM FLEX RAPIDFIT HP6993\": 279 zł",
+      "timestamp": "2026-08-28T19:56:33.959Z"
     },
     {
-      "id": "log-1787946993759-771lx",
+      "type": "success",
+      "message": "Scraped \"Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25\": 841.52 zł",
       "timestamp": "2026-08-28T19:56:33.759Z",
-      "type": "success",
-      "message": "Scraped \"Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25\": 841.52 zł"
+      "id": "log-1787946993759-771lx"
     },
     {
-      "id": "log-1787946993433-bh3h9",
-      "timestamp": "2026-08-28T19:56:33.433Z",
       "type": "success",
-      "message": "Scraped \"Engel Naturalny, polar, 100% wełna B0CH8KJ5PW\": 150.42 zł"
+      "timestamp": "2026-08-28T19:56:33.433Z",
+      "message": "Scraped \"Engel Naturalny, polar, 100% wełna B0CH8KJ5PW\": 150.42 zł",
+      "id": "log-1787946993433-bh3h9"
     },
     {
       "id": "log-1787946991926-q5m3t",
@@ -182,88 +189,88 @@
       "message": "Background scraping product [8/8]: Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25..."
     },
     {
-      "id": "log-1787946991924-fozyt",
       "timestamp": "2026-08-28T19:56:31.924Z",
+      "message": "Scraped \"Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro\": 449 zł",
       "type": "success",
-      "message": "Scraped \"Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro\": 449 zł"
+      "id": "log-1787946991924-fozyt"
     },
     {
-      "id": "log-1787946991862-9rfmt",
       "timestamp": "2026-08-28T19:56:31.862Z",
+      "id": "log-1787946991862-9rfmt",
       "type": "info",
       "message": "Background scraping product [7/8]: Engel Naturalny, polar, 100% wełna B0CH8KJ5PW..."
     },
     {
-      "id": "log-1787946991861-qe3jn",
-      "timestamp": "2026-08-28T19:56:31.861Z",
       "type": "success",
-      "message": "Scraped \"Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro\": 359.2 zł"
+      "message": "Scraped \"Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro\": 359.2 zł",
+      "id": "log-1787946991861-qe3jn",
+      "timestamp": "2026-08-28T19:56:31.861Z"
     },
     {
-      "id": "log-1787946990875-i0ryx",
+      "message": "Background scraping product [6/8]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro...",
       "timestamp": "2026-08-28T19:56:30.875Z",
       "type": "info",
-      "message": "Background scraping product [6/8]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro..."
+      "id": "log-1787946990875-i0ryx"
     },
     {
-      "id": "log-1787946990874-13g1y",
       "timestamp": "2026-08-28T19:56:30.874Z",
+      "id": "log-1787946990874-13g1y",
       "type": "success",
       "message": "Scraped \"GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1\": 299.99 zł"
     },
     {
-      "id": "log-1787946990617-vl7w5",
+      "message": "Background scraping product [5/8]: Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro...",
       "timestamp": "2026-08-28T19:56:30.617Z",
-      "type": "info",
-      "message": "Background scraping product [5/8]: Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro..."
+      "id": "log-1787946990617-vl7w5",
+      "type": "info"
     },
     {
-      "id": "log-1787946990615-9fafd",
-      "timestamp": "2026-08-28T19:56:30.615Z",
+      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł",
       "type": "success",
-      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł"
+      "id": "log-1787946990615-9fafd",
+      "timestamp": "2026-08-28T19:56:30.615Z"
     },
     {
+      "message": "Background scraping product [4/8]: www.adidas.pl HP6993...",
       "id": "log-1787946988722-4xou4",
       "timestamp": "2026-08-28T19:56:28.722Z",
-      "type": "info",
-      "message": "Background scraping product [4/8]: www.adidas.pl HP6993..."
+      "type": "info"
     },
     {
-      "id": "log-1787946988718-c6yu0",
       "timestamp": "2026-08-28T19:56:28.718Z",
       "type": "info",
+      "id": "log-1787946988718-c6yu0",
       "message": "Background scraping product [3/8]: Buty Cloudfoam Flex Smart Casual KI4916..."
     },
     {
-      "id": "log-1787946988714-3bflx",
-      "timestamp": "2026-08-28T19:56:28.714Z",
       "type": "info",
+      "timestamp": "2026-08-28T19:56:28.714Z",
+      "id": "log-1787946988714-3bflx",
       "message": "Background scraping product [2/8]: WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG..."
     },
     {
       "id": "log-1787946988702-rb1ak",
       "timestamp": "2026-08-28T19:56:28.702Z",
-      "type": "info",
-      "message": "Background scraping product [1/8]: GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1..."
+      "message": "Background scraping product [1/8]: GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1...",
+      "type": "info"
     },
     {
-      "id": "log-1787946988697-cczqg",
       "timestamp": "2026-08-28T19:56:28.697Z",
-      "type": "info",
-      "message": "Automated server agent execution started with controlled concurrency (4 parallel workers) for 8 products..."
+      "id": "log-1787946988697-cczqg",
+      "message": "Automated server agent execution started with controlled concurrency (4 parallel workers) for 8 products...",
+      "type": "info"
     },
     {
-      "id": "log-1787930455940-5uf09",
-      "timestamp": "2026-08-28T15:20:55.940Z",
+      "message": "Automated server check completed. Next run scheduled for: 2026-08-28T18:20:55.940Z",
       "type": "success",
-      "message": "Automated server check completed. Next run scheduled for: 2026-08-28T18:20:55.940Z"
+      "timestamp": "2026-08-28T15:20:55.940Z",
+      "id": "log-1787930455940-5uf09"
     },
     {
-      "id": "log-1787930455938-jr99w",
+      "message": "Price check for \"www.adidas.pl HP6993\" returned no price or needs manual entry.",
       "timestamp": "2026-08-28T15:20:55.938Z",
-      "type": "warning",
-      "message": "Price check for \"www.adidas.pl HP6993\" returned no price or needs manual entry."
+      "id": "log-1787930455938-jr99w",
+      "type": "warning"
     },
     {
       "id": "log-1787930453227-uy22q",
@@ -272,52 +279,52 @@
       "message": "Scraped \"Buty Cloudfoam Flex Smart Casual KI4916\": 129 zł (via Ceneo)"
     },
     {
-      "id": "log-1787930450228-b7yuu",
       "timestamp": "2026-08-28T15:20:50.228Z",
+      "id": "log-1787930450228-b7yuu",
       "type": "success",
       "message": "Scraped \"Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25\": 841.52 zł"
     },
     {
-      "id": "log-1787930449502-vqj16",
-      "timestamp": "2026-08-28T15:20:49.502Z",
       "type": "success",
+      "timestamp": "2026-08-28T15:20:49.502Z",
+      "id": "log-1787930449502-vqj16",
       "message": "Scraped \"Engel Naturalny, polar, 100% wełna B0CH8KJ5PW\": 150.42 zł"
     },
     {
-      "id": "log-1787930448345-bfp46",
-      "timestamp": "2026-08-28T15:20:48.345Z",
+      "message": "Background scraping product [8/8]: Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25...",
       "type": "info",
-      "message": "Background scraping product [8/8]: Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25..."
+      "id": "log-1787930448345-bfp46",
+      "timestamp": "2026-08-28T15:20:48.345Z"
     },
     {
       "id": "log-1787930448342-jn3oj",
-      "timestamp": "2026-08-28T15:20:48.342Z",
       "type": "success",
+      "timestamp": "2026-08-28T15:20:48.342Z",
       "message": "Scraped \"Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro\": 359.2 zł"
     },
     {
-      "id": "log-1787930447742-l8rv9",
+      "type": "info",
+      "message": "Background scraping product [7/8]: Engel Naturalny, polar, 100% wełna B0CH8KJ5PW...",
       "timestamp": "2026-08-28T15:20:47.742Z",
-      "type": "info",
-      "message": "Background scraping product [7/8]: Engel Naturalny, polar, 100% wełna B0CH8KJ5PW..."
+      "id": "log-1787930447742-l8rv9"
     },
     {
+      "type": "success",
       "id": "log-1787930447740-wvsaj",
-      "timestamp": "2026-08-28T15:20:47.740Z",
-      "type": "success",
-      "message": "Scraped \"Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro\": 449 zł"
+      "message": "Scraped \"Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro\": 449 zł",
+      "timestamp": "2026-08-28T15:20:47.740Z"
     },
     {
-      "id": "log-1787930447555-les94",
-      "timestamp": "2026-08-28T15:20:47.555Z",
+      "message": "Background scraping product [6/8]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro...",
       "type": "info",
-      "message": "Background scraping product [6/8]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro..."
+      "id": "log-1787930447555-les94",
+      "timestamp": "2026-08-28T15:20:47.555Z"
     },
     {
-      "id": "log-1787930447553-4rmhz",
       "timestamp": "2026-08-28T15:20:47.553Z",
+      "message": "Scraped \"GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1\": 299.99 zł",
       "type": "success",
-      "message": "Scraped \"GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1\": 299.99 zł"
+      "id": "log-1787930447553-4rmhz"
     },
     {
       "id": "log-1787930446961-0ocub",
@@ -326,124 +333,124 @@
       "message": "Background scraping product [5/8]: Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro..."
     },
     {
+      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł",
       "id": "log-1787930446959-9fiur",
       "timestamp": "2026-08-28T15:20:46.959Z",
-      "type": "success",
-      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł"
+      "type": "success"
     },
     {
-      "id": "log-1787930444814-8bn6p",
+      "message": "Background scraping product [4/8]: www.adidas.pl HP6993...",
       "timestamp": "2026-08-28T15:20:44.814Z",
-      "type": "info",
-      "message": "Background scraping product [4/8]: www.adidas.pl HP6993..."
+      "id": "log-1787930444814-8bn6p",
+      "type": "info"
     },
     {
-      "id": "log-1787930444807-hl1c2",
+      "message": "Background scraping product [3/8]: BUTY CLOUDFOAM FLEX SMART CASUAL KI4916...",
       "timestamp": "2026-08-28T15:20:44.807Z",
       "type": "info",
-      "message": "Background scraping product [3/8]: BUTY CLOUDFOAM FLEX SMART CASUAL KI4916..."
+      "id": "log-1787930444807-hl1c2"
     },
     {
-      "id": "log-1787930444801-42wji",
       "timestamp": "2026-08-28T15:20:44.801Z",
+      "message": "Background scraping product [2/8]: WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG...",
       "type": "info",
-      "message": "Background scraping product [2/8]: WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG..."
+      "id": "log-1787930444801-42wji"
     },
     {
       "id": "log-1787930444785-6iede",
-      "timestamp": "2026-08-28T15:20:44.785Z",
       "type": "info",
+      "timestamp": "2026-08-28T15:20:44.785Z",
       "message": "Background scraping product [1/8]: GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1..."
     },
     {
       "id": "log-1787930444779-ipu4m",
-      "timestamp": "2026-08-28T15:20:44.779Z",
       "type": "info",
+      "timestamp": "2026-08-28T15:20:44.779Z",
       "message": "Automated server agent execution started with controlled concurrency (4 parallel workers) for 8 products..."
     },
     {
-      "id": "log-1787736991124-6szd2",
       "timestamp": "2026-08-26T09:36:31.124Z",
+      "message": "Automated server check completed. Next run scheduled for: 2026-08-26T12:36:31.124Z",
       "type": "success",
-      "message": "Automated server check completed. Next run scheduled for: 2026-08-26T12:36:31.124Z"
+      "id": "log-1787736991124-6szd2"
     },
     {
-      "id": "log-1787736991121-3uxxv",
+      "message": "Price check for \"BUTY CLOUDFOAM FLEX SMART CASUAL KI4916\" returned no price or needs manual entry.",
       "timestamp": "2026-08-26T09:36:31.122Z",
       "type": "warning",
-      "message": "Price check for \"BUTY CLOUDFOAM FLEX SMART CASUAL KI4916\" returned no price or needs manual entry."
+      "id": "log-1787736991121-3uxxv"
     },
     {
-      "id": "log-1787736991057-r8s13",
-      "timestamp": "2026-08-26T09:36:31.057Z",
       "type": "warning",
-      "message": "Price check for \"www.adidas.pl HP6993\" returned no price or needs manual entry."
+      "message": "Price check for \"www.adidas.pl HP6993\" returned no price or needs manual entry.",
+      "timestamp": "2026-08-26T09:36:31.057Z",
+      "id": "log-1787736991057-r8s13"
     },
     {
+      "type": "success",
       "id": "log-1787736986181-7eyz7",
       "timestamp": "2026-08-26T09:36:26.181Z",
-      "type": "success",
       "message": "Scraped \"Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25\": 841.52 zł"
     },
     {
       "id": "log-1787736985693-d4ggl",
-      "timestamp": "2026-08-26T09:36:25.693Z",
+      "message": "Scraped \"Engel Naturalny, polar, 100% wełna B0CH8KJ5PW\": 142.43 zł",
       "type": "success",
-      "message": "Scraped \"Engel Naturalny, polar, 100% wełna B0CH8KJ5PW\": 142.43 zł"
+      "timestamp": "2026-08-26T09:36:25.693Z"
     },
     {
+      "message": "Background scraping product [9/9]: Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25...",
       "id": "log-1787736984466-99ap9",
-      "timestamp": "2026-08-26T09:36:24.466Z",
       "type": "info",
-      "message": "Background scraping product [9/9]: Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25..."
+      "timestamp": "2026-08-26T09:36:24.466Z"
     },
     {
+      "message": "Scraped \"Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro\": 359.2 zł",
       "id": "log-1787736984464-twrv6",
-      "timestamp": "2026-08-26T09:36:24.464Z",
       "type": "success",
-      "message": "Scraped \"Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro\": 359.2 zł"
+      "timestamp": "2026-08-26T09:36:24.464Z"
     },
     {
-      "id": "log-1787736984042-8fze2",
       "timestamp": "2026-08-26T09:36:24.042Z",
+      "message": "Background scraping product [8/9]: Engel Naturalny, polar, 100% wełna B0CH8KJ5PW...",
       "type": "info",
-      "message": "Background scraping product [8/9]: Engel Naturalny, polar, 100% wełna B0CH8KJ5PW..."
+      "id": "log-1787736984042-8fze2"
     },
     {
-      "id": "log-1787736984040-igu2t",
-      "timestamp": "2026-08-26T09:36:24.040Z",
       "type": "success",
+      "timestamp": "2026-08-26T09:36:24.040Z",
+      "id": "log-1787736984040-igu2t",
       "message": "Scraped \"Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro\": 449 zł"
     },
     {
-      "id": "log-1787736983970-gmoto",
+      "message": "Background scraping product [7/9]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro...",
       "timestamp": "2026-08-26T09:36:23.970Z",
       "type": "info",
-      "message": "Background scraping product [7/9]: Regulowany śpiwór EverGrow Scandi 0-36m beige Zaffiro..."
+      "id": "log-1787736983970-gmoto"
     },
     {
-      "id": "log-1787736983968-54koc",
-      "timestamp": "2026-08-26T09:36:23.968Z",
       "type": "success",
+      "timestamp": "2026-08-26T09:36:23.968Z",
+      "id": "log-1787736983968-54koc",
       "message": "Scraped \"GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1\": 299.99 zł"
     },
     {
       "id": "log-1787736983299-85qst",
-      "timestamp": "2026-08-26T09:36:23.299Z",
       "type": "info",
-      "message": "Background scraping product [6/9]: Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro..."
+      "message": "Background scraping product [6/9]: Regulowany śpiwór EverGrow Aspen 0-36m latte Zaffiro...",
+      "timestamp": "2026-08-26T09:36:23.299Z"
     },
     {
-      "id": "log-1787736983297-rtl2w",
       "timestamp": "2026-08-26T09:36:23.297Z",
       "type": "success",
-      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł"
+      "message": "Scraped \"WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG\": 225 zł",
+      "id": "log-1787736983297-rtl2w"
     },
     {
+      "message": "Background scraping product [5/9]: www.adidas.pl HP6993...",
       "id": "log-1787736981865-5r5b4",
       "timestamp": "2026-08-26T09:36:21.865Z",
-      "type": "info",
-      "message": "Background scraping product [5/9]: www.adidas.pl HP6993..."
+      "type": "info"
     },
     {
       "id": "log-1787736981863-3a6gg",
@@ -453,58 +460,52 @@
     },
     {
       "id": "log-1787736981581-4qfmk",
+      "message": "Background scraping product [4/9]: BUTY CLOUDFOAM FLEX SMART CASUAL KI4916...",
       "timestamp": "2026-08-26T09:36:21.581Z",
-      "type": "info",
-      "message": "Background scraping product [4/9]: BUTY CLOUDFOAM FLEX SMART CASUAL KI4916..."
+      "type": "info"
     },
     {
+      "message": "Background scraping product [3/9]: Donica Verve plastikowa kwadratowa 43 cm szara...",
       "id": "log-1787736981578-6yag8",
-      "timestamp": "2026-08-26T09:36:21.578Z",
       "type": "info",
-      "message": "Background scraping product [3/9]: Donica Verve plastikowa kwadratowa 43 cm szara..."
+      "timestamp": "2026-08-26T09:36:21.578Z"
     },
     {
-      "id": "log-1787736981573-9y36r",
       "timestamp": "2026-08-26T09:36:21.573Z",
-      "type": "info",
-      "message": "Background scraping product [2/9]: WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG..."
+      "id": "log-1787736981573-9y36r",
+      "message": "Background scraping product [2/9]: WORX WX696.9 Akumulatorowe Narzędzie Wielofunkcyjne, Elektryczne Narzędzie 20 V do Cięcia, Piłowania, Szlifowania i Innych, bez Akumulatora i Ładowarki B08HSF91DG...",
+      "type": "info"
     },
     {
+      "type": "info",
+      "message": "Background scraping product [1/9]: GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1...",
       "id": "log-1787736981569-6q7c3",
-      "timestamp": "2026-08-26T09:36:21.569Z",
-      "type": "info",
-      "message": "Background scraping product [1/9]: GHB niania z kamerą 5'' ekran HD 720P VOX tryb oszczędzania energii 3 x zoom noktowizor funkcja interkomu 8 kołysanek obsługa 4 kamer B0DZC9MXW1..."
+      "timestamp": "2026-08-26T09:36:21.569Z"
     },
     {
-      "id": "log-1787736981563-02nft",
+      "message": "Automated server agent execution started with controlled concurrency (4 parallel workers) for 9 products...",
+      "type": "info",
       "timestamp": "2026-08-26T09:36:21.563Z",
-      "type": "info",
-      "message": "Automated server agent execution started with controlled concurrency (4 parallel workers) for 9 products..."
+      "id": "log-1787736981563-02nft"
     },
     {
-      "timestamp": "2026-08-25T17:38:16.726Z",
-      "message": "Automated server check completed. Next run scheduled for: 2026-08-25T20:38:16.726Z",
       "type": "success",
+      "message": "Automated server check completed. Next run scheduled for: 2026-08-25T20:38:16.726Z",
+      "timestamp": "2026-08-25T17:38:16.726Z",
       "id": "log-1787679496726-nwqwt"
     },
     {
-      "timestamp": "2026-08-25T17:38:16.724Z",
+      "id": "log-1787679496724-sszu6",
       "message": "Scraped \"Buty Cloudfoam Flex Smart Casual KI4916\": 129 zł (via Ceneo)",
       "type": "success",
-      "id": "log-1787679496724-sszu6"
+      "timestamp": "2026-08-25T17:38:16.724Z"
     },
     {
-      "type": "success",
+      "id": "log-1787679494609-ac2em",
       "message": "Scraped \"www.adidas.pl HP6993\": 130 zł (via Ceneo)",
       "timestamp": "2026-08-25T17:38:14.609Z",
-      "id": "log-1787679494609-ac2em"
-    },
-    {
-      "message": "Scraped \"Chicco Next2Me Magic Evo Łóżko boczne łóżeczka dziecięcego z trybem huśtania, odchylanym oparciem, 11 poziomami wysokości, regulowaną wysokością, 4 kółkami, z materacem i torbą podróżną, beżowe B0BR87PL25\": 729.89 zł",
-      "timestamp": "2026-08-25T17:38:13.259Z",
-      "type": "success",
-      "id": "log-1787679493259-ddz70"
+      "type": "success"
     }
   ],
-  "updatedAt": "2026-08-29T18:51:29.052Z"
+  "updatedAt": "2026-12-30T19:30:32.881Z"
 }

@@ -214,24 +214,27 @@ export function getRandomHeaders(uaIndex: number, parsedUrl: URL, isAmazon: bool
     const ubid1 = Math.floor(Math.random() * 8999999) + 1000000;
     const ubid2 = Math.floor(Math.random() * 8999999) + 1000000;
 
+    const wantsPolish = parsedUrl.pathname.toLowerCase().includes('/-/pl/')
+      || (parsedUrl.searchParams.get('language') || '').toLowerCase().startsWith('pl');
+
     if (host.endsWith('.pl')) {
       amzLang = 'pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7';
       amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=PLN; lc-acbpl=pl_PL; ubid-acbpl=259-${ubid1}-${ubid2}`;
     } else if (host.endsWith('.it')) {
-      amzLang = 'it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7';
-      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-main=it_IT; ubid-main=259-${ubid1}-${ubid2}`;
+      amzLang = wantsPolish ? 'pl-PL,pl;q=0.9,it-IT;q=0.8,en;q=0.7' : 'it-IT,it;q=0.9,en-US;q=0.8,en;q=0.7';
+      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-acbit=${wantsPolish ? 'pl_PL' : 'it_IT'}; ubid-acbit=259-${ubid1}-${ubid2}`;
     } else if (host.endsWith('.de')) {
-      amzLang = 'de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7';
-      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-main=de_DE; ubid-main=259-${ubid1}-${ubid2}`;
+      amzLang = wantsPolish ? 'pl-PL,pl;q=0.9,de-DE;q=0.8,en;q=0.7' : 'de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7';
+      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-acbde=${wantsPolish ? 'pl_PL' : 'de_DE'}; ubid-acbde=259-${ubid1}-${ubid2}`;
     } else if (host.endsWith('.es')) {
-      amzLang = 'es-ES,es;q=0.9,en-US;q=0.8,en;q=0.7';
-      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-main=es_ES; ubid-main=259-${ubid1}-${ubid2}`;
+      amzLang = wantsPolish ? 'pl-PL,pl;q=0.9,es-ES;q=0.8,en;q=0.7' : 'es-ES,es;q=0.9,en-US;q=0.8,en;q=0.7';
+      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-acbes=${wantsPolish ? 'pl_PL' : 'es_ES'}; ubid-acbes=259-${ubid1}-${ubid2}`;
     } else if (host.endsWith('.fr')) {
-      amzLang = 'fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7';
-      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-main=fr_FR; ubid-main=259-${ubid1}-${ubid2}`;
+      amzLang = wantsPolish ? 'pl-PL,pl;q=0.9,fr-FR;q=0.8,en;q=0.7' : 'fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7';
+      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=EUR; lc-acbfr=${wantsPolish ? 'pl_PL' : 'fr_FR'}; ubid-acbfr=259-${ubid1}-${ubid2}`;
     } else if (host.endsWith('.uk') || host.endsWith('.co.uk')) {
       amzLang = 'en-GB,en;q=0.9,en-US;q=0.8';
-      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=GBP; lc-main=en_GB; ubid-main=259-${ubid1}-${ubid2}`;
+      amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=GBP; lc-acbuk=en_GB; ubid-acbuk=259-${ubid1}-${ubid2}`;
     } else {
       amzLang = 'en-US,en;q=0.9';
       amzCookie = `session-id=258-${sess1}-${sess2}; i18n-prefs=USD; lc-main=en_US; ubid-main=259-${ubid1}-${ubid2}`;

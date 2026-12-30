@@ -10,7 +10,13 @@ import {
 import { extractStructuredProductData } from './structuredExtractor';
 import { runGeminiSmartExtraction } from './geminiSmartExtractor';
 import { runGeminiSearchGrounding } from './geminiSearchGrounding';
-import { extractMainProductImage } from './cheerioExtractors';
+import { extractMainProductImage, NOISE_CONTAINER_SELECTORS } from './cheerioExtractors';
+import {
+  extractAmazonLanguagePath,
+  inferAmazonDeliveryTarget,
+  shouldRefreshAmazonDeliveryLocation,
+  refetchAmazonWithDeliveryTarget,
+} from './amazonSession';
 import * as cheerio from 'cheerio';
 
 export { getGeminiClient, parsePriceString, extractSkuFromUrl, cleanTitleFromUrl };
@@ -34,10 +40,13 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
   const isAmazon = parsedUrl.hostname.includes('amazon.');
   const amazonAsin = extractSkuFromUrl(url);
   if (isAmazon && amazonAsin) {
-    targetFetchUrl = `https://${parsedUrl.hostname}/dp/${amazonAsin}`;
+    const langPath = extractAmazonLanguagePath(url) || '';
+    targetFetchUrl = `https://${parsedUrl.hostname}${langPath}/dp/${amazonAsin}`;
   }
 
   let html = '';
+  let initialResp: Response | null = null;
+  let usedHeaders: Record<string, string> = {};
   let fetchError = '';
   let isAccessDeniedOrBlocked = false;
 
@@ -86,6 +95,8 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
         }
 
         html = fetchedHtml;
+        initialResp = response;
+        usedHeaders = headers;
         fetchError = '';
         isAccessDeniedOrBlocked = false;
         break;
@@ -114,7 +125,27 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
   // TIER 1: Instant Structured & Vendor DOM
   // ==========================================
   if (html) {
-    const tier1 = extractStructuredProductData(html, parsedUrl, targetSku);
+    let tier1 = extractStructuredProductData(html, parsedUrl, targetSku);
+
+    // On cross-border Amazon URLs (e.g. amazon.de/-/pl/) or geo-blocked buyboxes (server in Belgium),
+    // switch the delivery country via Amazon's glow API so VAT and availability match the user's region.
+    if (isAmazon && initialResp) {
+      const deliveryTarget = inferAmazonDeliveryTarget(parsedUrl);
+      if (deliveryTarget && shouldRefreshAmazonDeliveryLocation(html, deliveryTarget, tier1.price > 0)) {
+        const refreshedHtml = await refetchAmazonWithDeliveryTarget(
+          targetFetchUrl,
+          html,
+          initialResp,
+          usedHeaders,
+          deliveryTarget
+        );
+        if (refreshedHtml) {
+          html = refreshedHtml;
+          tier1 = extractStructuredProductData(html, parsedUrl, targetSku);
+        }
+      }
+    }
+
     if (tier1.title) scrapedTitle = tier1.title;
     if (tier1.imageUrl) scrapedImage = tier1.imageUrl;
     if (tier1.currency) scrapedCurrency = tier1.currency;
@@ -130,7 +161,7 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
   // TIER 2: Gemini Smart Extractor (Promo & Context)
   // ==========================================
   // Use Gemini Smart Extractor if price is missing or if we need disambiguation
-  if (html && (!scrapedPrice || scrapedPrice === 0) && ai) {
+  if (html && (!scrapedPrice || scrapedPrice === 0) && ai && !isAmazon) {
     const smartRes = await runGeminiSmartExtraction(ai, parsedUrl, targetSku, html);
     if (smartRes.price && smartRes.price > 0) {
       scrapedPrice = smartRes.price;
@@ -145,9 +176,10 @@ export async function scrapeProductDetails(url: string): Promise<ScrapeResult> {
     }
   }
 
-  // Fallback fast Cheerio selectors if Gemini didn't find price but HTML exists
-  if (html && (!scrapedPrice || scrapedPrice === 0)) {
+  // Fallback fast Cheerio selectors if Gemini didn't find price but HTML exists (skip Amazon to avoid carousel prices)
+  if (html && (!scrapedPrice || scrapedPrice === 0) && !isAmazon) {
     const $c = cheerio.load(html);
+    $c(NOISE_CONTAINER_SELECTORS).remove();
     const priceTextSelectors = [
       '.priceToPay .a-offscreen',
       '#priceblock_ourprice',
