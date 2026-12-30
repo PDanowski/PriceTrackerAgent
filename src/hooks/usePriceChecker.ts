@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Product, CheckProgress, AgentLog } from '../types';
 import { getSecondsUntilNextNoonCET } from '../utils/timeUtils';
-import { buildPriceDropEmailHtml } from '../utils/priceTrackerUtils';
-import { applyScrapedProductUpdate, PriceDropAlertItem } from '../utils/priceUpdateHelper';
 import { syncProductsToGoogleDriveBackup } from '../utils/driveBackup';
 import { getAccessToken } from '../auth';
+
+const UI_REQUEST_HEADER = { 'X-Requested-With': 'PriceTrackerUI' };
+const IDLE_POLL_MS = 8000;
+const ACTIVE_POLL_MS = 2000;
 
 export function usePriceChecker(
   products: Product[],
@@ -18,18 +20,16 @@ export function usePriceChecker(
       id: 'init-log',
       timestamp: new Date().toISOString(),
       type: 'info',
-      message: 'Agent initialized & scheduled for 3-hour checks (recording daily lowest prices).',
-      details: 'Isolating main product price, tracking history, recording daily minimums, and alerting when price drops by 5%+ vs previous day.',
+      message: 'Server-driven agent ready (safe to lock phone or close tab during checks).',
+      details: 'All parallel price checks run on the server. Use Google Apps Script for guaranteed scheduled triggers.',
     },
   ]);
 
   const [isAgentRunning, setIsAgentRunning] = useState(false);
-  const isClientRunningRef = useRef(false);
   const [checkProgress, setCheckProgress] = useState<CheckProgress | null>(null);
-
   const [scheduleInterval, setScheduleInterval] = useState('3hr');
+  const [nextRunTime, setNextRunTime] = useState<string | null>(null);
   const [nextRunSeconds, setNextRunSeconds] = useState(10800);
-  const timerRef = useRef<any>(null);
 
   const productsRef = useRef(products);
   productsRef.current = products;
@@ -46,7 +46,10 @@ export function usePriceChecker(
   const scheduleIntervalRef = useRef(scheduleInterval);
   scheduleIntervalRef.current = scheduleInterval;
 
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const wasRunningRef = useRef(false);
+  const isStartingRunRef = useRef(false);
+  const cancelledByUserRef = useRef(false);
+  const hasHydratedScheduleRef = useRef(false);
 
   const addLog = useCallback((type: 'info' | 'success' | 'warning' | 'error', message: string, details?: string) => {
     const newLog: AgentLog = {
@@ -59,61 +62,114 @@ export function usePriceChecker(
     setLogs((prev) => [newLog, ...prev.slice(0, 79)]);
   }, []);
 
-  // Sync state with server
   const syncWithServer = useCallback(async () => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 6000);
     try {
       const res = await fetch('/api/agent/state', { signal: controller.signal });
       clearTimeout(timeoutId);
-      if (res.ok) {
-        const serverState = await res.json();
-        const serverRunning = Boolean(serverState.isRunning);
+      if (!res.ok) return;
 
-        // Keep UI running state accurate across client and background server
-        const active = isClientRunningRef.current || serverRunning;
-        setIsAgentRunning(active);
+      const serverState = await res.json();
+      const serverRunning = Boolean(serverState.isRunning);
+      const previouslyRunning = wasRunningRef.current;
 
-        if (serverRunning && !isClientRunningRef.current) {
-          if (serverState.checkProgress && serverState.checkProgress.total > 0) {
-            setCheckProgress(serverState.checkProgress);
-          }
-        } else if (!isClientRunningRef.current && !serverRunning) {
+      if (!isStartingRunRef.current) {
+        setIsAgentRunning(serverRunning);
+        if (serverRunning && serverState.checkProgress && serverState.checkProgress.total > 0) {
+          setCheckProgress(serverState.checkProgress);
+        } else if (!serverRunning) {
           setCheckProgress(null);
         }
+      }
 
-        // Only update products & logs if client is not actively executing local check loop
-        if (!isClientRunningRef.current) {
-          if (Array.isArray(serverState.products) && serverState.products.length > 0) {
-            setProducts(serverState.products);
-          }
-          if (Array.isArray(serverState.logs) && serverState.logs.length > 0) {
-            setLogs(serverState.logs);
-          }
+      if (Array.isArray(serverState.products) && serverState.products.length > 0 && !isStartingRunRef.current) {
+        setProducts(serverState.products);
+      }
+
+      if (Array.isArray(serverState.logs) && serverState.logs.length > 0) {
+        setLogs(serverState.logs);
+      }
+
+      if (!hasHydratedScheduleRef.current && typeof serverState.scheduleInterval === 'string') {
+        hasHydratedScheduleRef.current = true;
+        setScheduleInterval(serverState.scheduleInterval);
+      }
+
+      if (serverState.nextRunTime !== undefined) {
+        setNextRunTime(serverState.nextRunTime);
+      }
+
+      // If a server run just finished while this tab is open, also ensure Drive JSON backup uses the freshest browser OAuth token
+      if (previouslyRunning && !serverRunning && !cancelledByUserRef.current && !isStartingRunRef.current) {
+        const updatedProducts: Product[] = Array.isArray(serverState.products) ? serverState.products : [];
+        if (updatedProducts.length > 0) {
+          const activeToken = tokenRef.current || (await getAccessToken().catch(() => null));
+          syncProductsToGoogleDriveBackup(updatedProducts, activeToken, addLog).catch(() => {});
         }
       }
+
+      if (!serverRunning) {
+        cancelledByUserRef.current = false;
+      }
+      wasRunningRef.current = serverRunning;
     } catch {
       clearTimeout(timeoutId);
     }
-  }, [setProducts]);
+  }, [addLog, setProducts]);
 
+  // Adaptive polling: faster while server check runs, calm when idle, instant on tab resume (Android unlock)
   useEffect(() => {
     syncWithServer();
-    const pollInterval = setInterval(syncWithServer, 8000);
-    return () => clearInterval(pollInterval);
-  }, [syncWithServer]);
+    const intervalMs = isAgentRunning ? ACTIVE_POLL_MS : IDLE_POLL_MS;
+    const pollInterval = setInterval(syncWithServer, intervalMs);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncWithServer();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(pollInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [isAgentRunning, syncWithServer]);
+
+  // Display-only countdown derived strictly from server nextRunTime (never triggers scrapes from the browser tab)
+  useEffect(() => {
+    if (scheduleInterval === 'manual') {
+      setNextRunSeconds(0);
+      return;
+    }
+
+    const updateRemaining = () => {
+      if (nextRunTime) {
+        const remaining = Math.max(0, Math.floor((new Date(nextRunTime).getTime() - Date.now()) / 1000));
+        setNextRunSeconds(remaining);
+      } else {
+        setNextRunSeconds(getInitialSeconds(scheduleInterval));
+      }
+    };
+
+    updateRemaining();
+    const tick = setInterval(updateRemaining, 1000);
+    return () => clearInterval(tick);
+  }, [scheduleInterval, nextRunTime]);
 
   const handleCancelCheck = useCallback(async () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-    isClientRunningRef.current = false;
+    cancelledByUserRef.current = true;
+    isStartingRunRef.current = false;
+    wasRunningRef.current = false;
     setIsAgentRunning(false);
     setCheckProgress(null);
 
     try {
-      await fetch('/api/agent/reset', { method: 'POST' });
+      await fetch('/api/agent/reset', {
+        method: 'POST',
+        headers: UI_REQUEST_HEADER,
+      });
     } catch {
       // ignore network errors on reset
     }
@@ -123,200 +179,86 @@ export function usePriceChecker(
 
   const handleRunAgentCheck = useCallback(async () => {
     const currentProducts = productsRef.current;
-    if (isClientRunningRef.current || currentProducts.length === 0) return;
+    if (isAgentRunning || isStartingRunRef.current || currentProducts.length === 0) return;
 
-    isClientRunningRef.current = true;
+    isStartingRunRef.current = true;
+    cancelledByUserRef.current = false;
     setIsAgentRunning(true);
-    const totalCount = currentProducts.length;
-    setCheckProgress({ current: 0, total: totalCount });
-    addLog('info', `Starting parallel price check (4 processes) for ${totalCount} product(s)...`);
-
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-
-    const priceDropsDetected: PriceDropAlertItem[] = [];
-    const updatedProducts: Product[] = [...currentProducts];
-    const CONCURRENCY_LIMIT = 4;
-    let nextProductIndex = 0;
-    let completedCount = 0;
+    setCheckProgress({ current: 0, total: currentProducts.length });
 
     try {
-      const worker = async () => {
-        while (nextProductIndex < totalCount && !abortController.signal.aborted) {
-          const i = nextProductIndex++;
-          const prod = updatedProducts[i];
-          if (!prod) continue;
+      const activeToken = tokenRef.current || (await getAccessToken().catch(() => null));
+      const res = await fetch('/api/agent/run', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...UI_REQUEST_HEADER,
+        },
+        body: JSON.stringify({
+          products: currentProducts,
+          scheduleInterval: scheduleIntervalRef.current,
+          sheetInfo: sheetInfoRef.current,
+          emailSettings: emailSettingsRef.current,
+          googleToken: activeToken,
+        }),
+      });
 
-          const targetUrl = prod.url && prod.url.startsWith('http') ? prod.url : `https://${prod.url || ''}`;
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setIsAgentRunning(false);
+        setCheckProgress(null);
+        addLog('error', errData?.error || `Failed to start server price check (HTTP ${res.status}).`);
+        return;
+      }
 
-          try {
-            const fetchController = new AbortController();
-            const fetchTimeout = setTimeout(() => fetchController.abort(), 35000);
-
-            const onParentAbort = () => fetchController.abort();
-            abortController.signal.addEventListener('abort', onParentAbort);
-
-            const res = await fetch('/api/scrape', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ url: targetUrl }),
-              signal: fetchController.signal,
-            });
-
-            clearTimeout(fetchTimeout);
-            abortController.signal.removeEventListener('abort', onParentAbort);
-
-            if (res.ok) {
-              const data = await res.json();
-              const { updated, succeeded, anomaly, alertItem } = applyScrapedProductUpdate(
-                prod,
-                { ...data, url: data.url || targetUrl },
-                emailSettingsRef.current
-              );
-              updatedProducts[i] = updated;
-
-              if (succeeded) {
-                if (alertItem) {
-                  priceDropsDetected.push(alertItem);
-                }
-                if (anomaly.isAnomaly) {
-                  addLog('warning', `Anomaly flagged for "${updated.title}": ${anomaly.warning}`);
-                } else {
-                  addLog(
-                    'success',
-                    `Checked "${updated.title}": ${updated.currentPrice} ${updated.currency}${
-                      data.fetchedFromCeneo ? ' (via Ceneo fallback)' : ''
-                    }`,
-                    updated.scrapeWarning
-                  );
-                }
-              } else {
-                addLog('warning', `Could not read price for "${prod.title}".`, data.scrapeWarning);
-              }
-            } else {
-              updatedProducts[i] = {
-                ...prod,
-                scrapeWarning: 'Failed HTTP fetch',
-                status: 'error',
-              };
-              addLog('error', `Failed to scrape "${prod.title}".`);
-            }
-          } catch (err: any) {
-            if (abortController.signal.aborted) break;
-            updatedProducts[i] = {
-              ...prod,
-              scrapeWarning: err.message,
-              status: 'error',
-            };
-            addLog('error', `Error checking "${prod.title}": ${err.message}`);
-          } finally {
-            completedCount++;
-            setCheckProgress({
-              current: completedCount,
-              total: totalCount,
-            });
-          }
-        }
-      };
-
-      const activeWorkerCount = Math.min(CONCURRENCY_LIMIT, totalCount);
-      await Promise.all(Array.from({ length: activeWorkerCount }, () => worker()));
-
-      if (!abortController.signal.aborted) {
-        setProducts(updatedProducts);
-        addLog('success', `Completed parallel price checks for all ${totalCount} product(s).`);
-
-        const activeEmailSettings = emailSettingsRef.current;
-        if (priceDropsDetected.length > 0 && activeEmailSettings?.enabled && activeEmailSettings?.recipientEmail && tokenRef.current) {
-          fetch('/api/email/send', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${tokenRef.current}`,
-            },
-            body: JSON.stringify({
-              recipientEmail: activeEmailSettings.recipientEmail,
-              subject: `[Price Alert] ${priceDropsDetected.length} item(s) dropped in price!`,
-              htmlBody: buildPriceDropEmailHtml(priceDropsDetected),
-            }),
-          })
-            .then((r) => {
-              if (r.ok) {
-                addLog('success', `Sent price drop alert for ${priceDropsDetected.length} item(s) to ${activeEmailSettings.recipientEmail}.`);
-              } else {
-                addLog('warning', 'Price drop alert could not be sent (check Gmail sign-in).');
-              }
-            })
-            .catch(() => addLog('warning', 'Failed to send price drop email alert.'));
-        }
-
-        const activeToken = tokenRef.current || (await getAccessToken().catch(() => null));
-        syncProductsToGoogleDriveBackup(updatedProducts, activeToken, addLog).catch(() => {});
-
-        // Sync to server asynchronously
-        fetch('/api/agent/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            products: updatedProducts,
-            scheduleInterval: scheduleIntervalRef.current,
-            sheetInfo: sheetInfoRef.current,
-            emailSettings: emailSettingsRef.current,
-            googleToken: activeToken,
-          }),
-        }).catch((e) => console.warn('Failed to sync completed run to agent server:', e));
+      const data = await res.json().catch(() => ({}));
+      wasRunningRef.current = true;
+      if (data?.checkProgress?.total > 0) {
+        setCheckProgress(data.checkProgress);
+      }
+      if (data?.alreadyRunning) {
+        addLog('info', 'A server price check is already running. Showing live progress.');
+      } else {
+        addLog('info', `Server price check started for ${currentProducts.length} product(s). Safe to lock your phone or close this tab.`);
       }
     } catch (err: any) {
-      addLog('error', `Check loop error: ${err.message}`);
-    } finally {
-      abortControllerRef.current = null;
-      isClientRunningRef.current = false;
       setIsAgentRunning(false);
-      setTimeout(() => {
-        setCheckProgress(null);
-      }, 1500);
+      setCheckProgress(null);
+      addLog('error', `Could not start server price check: ${err.message}`);
+    } finally {
+      isStartingRunRef.current = false;
+      syncWithServer();
     }
-  }, [addLog, setProducts]);
+  }, [addLog, isAgentRunning, syncWithServer]);
 
-  // Schedule Countdown timer effect
-  useEffect(() => {
-    if (scheduleInterval === 'manual') {
-      if (timerRef.current) clearInterval(timerRef.current);
-      return;
-    }
-
-    if (timerRef.current) clearInterval(timerRef.current);
-
-    timerRef.current = setInterval(() => {
-      setNextRunSeconds((prev) => {
-        if (prev <= 1) {
-          // Schedule trigger outside of state updater
-          setTimeout(() => {
-            if (!isClientRunningRef.current && productsRef.current.length > 0) {
-              handleRunAgentCheck();
-            }
-          }, 0);
-          return getInitialSeconds(scheduleInterval);
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [scheduleInterval, handleRunAgentCheck]);
-
-  const handleIntervalChange = (newInterval: string) => {
+  const handleIntervalChange = useCallback(async (newInterval: string) => {
     setScheduleInterval(newInterval);
-    const secs = getInitialSeconds(newInterval);
-    setNextRunSeconds(secs);
-    if (newInterval === 'manual') {
-      addLog('info', 'Check schedule updated: Manual run only');
-    } else {
-      addLog('info', `Check schedule updated: Running automatically (${newInterval})`);
+    hasHydratedScheduleRef.current = true;
+    const fallbackSecs = getInitialSeconds(newInterval);
+    setNextRunSeconds(fallbackSecs);
+
+    try {
+      const res = await fetch('/api/agent/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduleInterval: newInterval }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        if (updated?.nextRunTime !== undefined) {
+          setNextRunTime(updated.nextRunTime);
+        }
+      }
+    } catch {
+      // keep optimistic UI update; next poll reconciles
     }
-  };
+
+    if (newInterval === 'manual') {
+      addLog('info', 'Check schedule updated: Manual / external trigger only.');
+    } else {
+      addLog('info', `Check schedule updated: ${newInterval} (use Google Apps Script trigger for guaranteed cloud runs).`);
+    }
+  }, [addLog]);
 
   return {
     logs,

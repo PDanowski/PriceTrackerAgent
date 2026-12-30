@@ -91,6 +91,8 @@ test.describe('Price Check & Guardrails E2E', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Run Price Check' }).click();
 
+    await expect.poll(() => api.runCalls.length).toBe(1);
+    expect(api.runCalls[0].headers['x-requested-with']).toBe('PriceTrackerUI');
     await expect(page.getByText('1450.00 zł')).toBeVisible();
     await expect(page.getByText('95.00 zł')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Run Price Check' })).toBeEnabled();

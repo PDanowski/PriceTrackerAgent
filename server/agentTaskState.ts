@@ -42,7 +42,16 @@ export interface AgentServerState {
   isRunning: boolean;
   checkProgress?: { current: number; total: number } | null;
   products: ServerProduct[];
-  sheetInfo?: { spreadsheetId: string; title: string; url: string; lastSynced: string } | null;
+  sheetInfo?: {
+    id?: string;
+    name?: string;
+    spreadsheetId?: string;
+    title?: string;
+    url?: string;
+    lastSynced?: string;
+    autoSync?: boolean;
+    syncedRowCount?: number;
+  } | null;
   emailSettings?: {
     enabled: boolean;
     recipientEmail: string;
@@ -59,6 +68,18 @@ export interface AgentServerState {
     message: string;
     details?: string;
   }>;
+}
+
+export type PublicAgentServerState = Omit<AgentServerState, 'googleToken'> & {
+  hasGoogleToken: boolean;
+};
+
+export function sanitizeAgentState(source: AgentServerState): PublicAgentServerState {
+  const { googleToken, ...rest } = source;
+  return {
+    ...rest,
+    hasGoogleToken: Boolean(googleToken),
+  };
 }
 
 const DATA_FILE = path.join(process.cwd(), 'agent_server_state.json');

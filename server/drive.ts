@@ -43,6 +43,107 @@ async function findBackupFileOnDrive(token: string): Promise<{ id: string; name:
   return null;
 }
 
+export interface DriveBackupSyncResult {
+  success: boolean;
+  fileId: string;
+  updatedTime: string;
+  count: number;
+  message: string;
+}
+
+export async function syncDriveBackupWithToken(
+  token: string,
+  products: unknown[]
+): Promise<DriveBackupSyncResult> {
+  const jsonContent = JSON.stringify(products, null, 2);
+  const existingFile = await findBackupFileOnDrive(token);
+
+  if (existingFile) {
+    const updateRes = await fetch(
+      `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=media`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: jsonContent,
+      }
+    );
+
+    if (!updateRes.ok) {
+      const errText = await updateRes.text();
+      const is401 = updateRes.status === 401;
+      const err: any = new Error(
+        is401
+          ? 'Token dostępowy Google wygasł lub jest nieprawidłowy. Zaloguj się ponownie przez Google.'
+          : `Błąd aktualizacji pliku na Drive: ${errText}`
+      );
+      err.status = updateRes.status;
+      err.isTokenExpired = is401;
+      throw err;
+    }
+
+    await updateRes.json();
+    return {
+      success: true,
+      fileId: existingFile.id,
+      updatedTime: new Date().toISOString(),
+      count: products.length,
+      message: 'Kopia zapasowa na Google Drive została zaktualizowana!',
+    };
+  }
+
+  const boundary = '-------PriceTrackerBoundary314159';
+  const metadata = {
+    name: BACKUP_FILE_NAME,
+    mimeType: 'application/json',
+  };
+
+  const multipartBody =
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    `${JSON.stringify(metadata)}\r\n` +
+    `--${boundary}\r\n` +
+    `Content-Type: application/json\r\n\r\n` +
+    `${jsonContent}\r\n` +
+    `--${boundary}--`;
+
+  const createRes = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      },
+      body: multipartBody,
+    }
+  );
+
+  if (!createRes.ok) {
+    const errText = await createRes.text();
+    const is401 = createRes.status === 401;
+    const err: any = new Error(
+      is401
+        ? 'Token dostępowy Google wygasł lub jest nieprawidłowy. Zaloguj się ponownie przez Google.'
+        : `Błąd tworzenia pliku na Drive: ${errText}`
+    );
+    err.status = createRes.status;
+    err.isTokenExpired = is401;
+    throw err;
+  }
+
+  const newFileData = await createRes.json();
+  return {
+    success: true,
+    fileId: newFileData.id,
+    updatedTime: new Date().toISOString(),
+    count: products.length,
+    message: 'Utworzono nowy plik kopii zapasowej na Google Drive!',
+  };
+}
+
 // POST /api/drive/backup - Upload or update products backup on Google Drive
 driveRouter.post('/backup', async (req, res) => {
   try {
@@ -56,87 +157,8 @@ driveRouter.post('/backup', async (req, res) => {
       return res.status(400).json({ error: 'Produkty muszą być listą (array)' });
     }
 
-    const jsonContent = JSON.stringify(products, null, 2);
-    const existingFile = await findBackupFileOnDrive(token);
-
-    if (existingFile) {
-      // Update existing file content
-      const updateRes = await fetch(
-        `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=media`,
-        {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: jsonContent,
-        }
-      );
-
-      if (!updateRes.ok) {
-        const errText = await updateRes.text();
-        const is401 = updateRes.status === 401;
-        return res.status(updateRes.status).json({
-          error: is401 ? 'Token dostępowy Google wygasł lub jest nieprawidłowy. Zaloguj się ponownie przez Google.' : `Błąd aktualizacji pliku na Drive: ${errText}`,
-          isTokenExpired: is401,
-        });
-      }
-
-      const updatedFileData = await updateRes.json();
-      return res.json({
-        success: true,
-        fileId: existingFile.id,
-        updatedTime: new Date().toISOString(),
-        count: products.length,
-        message: 'Kopia zapasowa na Google Drive została zaktualizowana!',
-      });
-    } else {
-      // Create new file with multipart upload
-      const boundary = '-------PriceTrackerBoundary314159';
-      const metadata = {
-        name: BACKUP_FILE_NAME,
-        mimeType: 'application/json',
-      };
-
-      const multipartBody =
-        `--${boundary}\r\n` +
-        `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
-        `${JSON.stringify(metadata)}\r\n` +
-        `--${boundary}\r\n` +
-        `Content-Type: application/json\r\n\r\n` +
-        `${jsonContent}\r\n` +
-        `--${boundary}--`;
-
-      const createRes = await fetch(
-        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': `multipart/related; boundary=${boundary}`,
-          },
-          body: multipartBody,
-        }
-      );
-
-      if (!createRes.ok) {
-        const errText = await createRes.text();
-        const is401 = createRes.status === 401;
-        return res.status(createRes.status).json({
-          error: is401 ? 'Token dostępowy Google wygasł lub jest nieprawidłowy. Zaloguj się ponownie przez Google.' : `Błąd tworzenia pliku na Drive: ${errText}`,
-          isTokenExpired: is401,
-        });
-      }
-
-      const newFileData = await createRes.json();
-      return res.json({
-        success: true,
-        fileId: newFileData.id,
-        updatedTime: new Date().toISOString(),
-        count: products.length,
-        message: 'Utworzono nowy plik kopii zapasowej na Google Drive!',
-      });
-    }
+    const result = await syncDriveBackupWithToken(token, products);
+    return res.json(result);
   } catch (error: any) {
     const statusCode = error.status || (error.isTokenExpired ? 401 : 500);
     if (statusCode === 401 || error.isTokenExpired) {

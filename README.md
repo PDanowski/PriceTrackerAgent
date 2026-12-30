@@ -60,6 +60,9 @@ GEMINI_DISAMBIGUATE_MODELS=gemini-3.1-flash-lite,gemini-3.7-flash
 GEMINI_TIMEOUT_MS=5500
 GEMINI_GROUNDING_TIMEOUT_MS=8500
 
+# Optional: Shared secret for Google Apps Script / cron trigger (POST /api/agent/trigger)
+AGENT_TRIGGER_SECRET=your_random_secret_here
+
 # Required for Google Workspace OAuth (Sheets, Drive, Gmail)
 VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
 ```
@@ -110,11 +113,14 @@ npm run test:live
 
 ---
 
-## ⚙️ Background Agent Scheduling
+## ⚙️ Server-Driven Agent & Google Apps Script Trigger (Mobile-Safe)
 
-1. Open the application in your browser.
-2. In the top panel, select your desired **Check Schedule** (e.g., *Every 1 hour*, *Every 3 hours*, *Every 6 hours*, *Daily at 12:00 PM*, or *Manual run only*).
-3. Click **Run Price Check** to launch an immediate check, or leave the agent running to continuously monitor products and dispatch email/spreadsheet updates automatically.
+1. **Manual Runs (Safe on Android Chrome)**: Clicking **Run Price Check** dispatches a fire-and-forget `POST /api/agent/run` (`202 Accepted`) to the server and polls `/api/agent/state`. You can lock your phone or close Chrome immediately and the server completes scraping, Google Drive JSON backup, Google Sheets sync, and Gmail alerts.
+2. **Guaranteed Scheduled Runs (Google Apps Script)**: Because cloud containers can scale to zero when idle and browser OAuth tokens expire after ~1 hour, use [`scripts/google-apps-script/PriceTrackerTrigger.gs`](./scripts/google-apps-script/PriceTrackerTrigger.gs) for bulletproof scheduling:
+   - Set `AGENT_TRIGGER_SECRET` in your app's **Settings → Secrets**.
+   - Open your Google Sheet → **Extensions → Apps Script**, paste `PriceTrackerTrigger.gs`, and set `APP_URL`, `AGENT_SECRET`, and optional `SHEET_ID` / `ALERT_EMAIL` in **Project Settings → Script Properties**.
+   - Run `installEvery3HoursTrigger()` (or `installDailyNoonTrigger()`) once. Optionally deploy as a private Web App (`Access: Only myself`) for a one-tap Android home screen shortcut.
+   - The trigger calls `POST /api/agent/trigger` with header `X-Agent-Secret`, then writes the Drive JSON backup, updates your Sheet, and sends price-drop emails under your own Google account.
 
 ---
 

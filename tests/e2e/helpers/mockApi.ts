@@ -3,6 +3,7 @@ import type { Product } from '../../../src/types';
 
 export interface MockApiRecorder {
   configCalls: Array<{ products?: Product[]; [key: string]: any }>;
+  runCalls: Array<{ headers: Record<string, string>; body: Record<string, any> }>;
   driveBackupCalls: Array<{ products: Product[] }>;
   scrapeCalls: Array<{ url: string }>;
   resetCalls: number;
@@ -66,6 +67,7 @@ export async function setupIsolatedMockApi(
 ): Promise<MockApiRecorder> {
   const recorder: MockApiRecorder = {
     configCalls: [],
+    runCalls: [],
     driveBackupCalls: [],
     scrapeCalls: [],
     resetCalls: 0,
@@ -130,6 +132,61 @@ export async function setupIsolatedMockApi(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ success: true, products: serverProducts }),
+    });
+  });
+
+  await page.route('**/api/agent/run', async (route) => {
+    const req = route.request();
+    const headers = await req.allHeaders();
+    const body = req.postDataJSON() || {};
+    recorder.runCalls.push({ headers, body });
+
+    if (headers['x-requested-with'] !== 'PriceTrackerUI') {
+      await route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Forbidden' }),
+      });
+      return;
+    }
+
+    if (Array.isArray(body.products)) {
+      serverProducts = body.products;
+    }
+
+    serverRunning = true;
+    const productsSnapshot = [...serverProducts];
+
+    setTimeout(async () => {
+      const updated = await Promise.all(
+        productsSnapshot.map(async (prod) => {
+          const payload = options.scrapeHandler
+            ? await options.scrapeHandler(prod.url)
+            : { price: prod.currentPrice, currency: prod.currency, inStock: true, url: prod.url };
+          const nextPrice = typeof payload.price === 'number' && payload.price > 0 ? payload.price : prod.currentPrice;
+          return {
+            ...prod,
+            previousPrice: nextPrice !== prod.currentPrice ? prod.currentPrice : prod.previousPrice,
+            currentPrice: nextPrice,
+            lowestPrice: Math.min(prod.lowestPrice, nextPrice),
+            highestPrice: Math.max(prod.highestPrice, nextPrice),
+            lastChecked: new Date().toISOString(),
+          };
+        })
+      );
+      serverProducts = updated;
+      serverRunning = false;
+    }, 350);
+
+    await route.fulfill({
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        started: true,
+        isRunning: true,
+        checkProgress: { current: 0, total: serverProducts.length },
+        products: serverProducts,
+      }),
     });
   });
 
